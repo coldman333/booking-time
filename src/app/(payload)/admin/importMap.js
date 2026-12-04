@@ -21,11 +21,15 @@ import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
+import { StatusCell as StatusCell_16c22839a1404ffc9e50c6aef0d7b31c } from '../../../booking/admin/components/StatusCell'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { RowLabel as RowLabel_ec255a65fa6fa8d1faeb09cf35284224 } from '@/Header/RowLabel'
 import { RowLabel as RowLabel_1f6ff6ff633e3695d348f4f3c58f1466 } from '@/Footer/RowLabel'
-import { default as default_1a7510af427896d367a49dbf838d2de6 } from '@/components/BeforeDashboard'
+import { GearNavLink as GearNavLink_117d21333c6e734e62e948a9441c0e99 } from '../../../booking/admin/components/index'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
+import { FreeSlotsView as FreeSlotsView_117d21333c6e734e62e948a9441c0e99 } from '../../../booking/admin/components/index'
+import { default as default_f47074c61a49595021b228322b62aba8 } from '../../../booking/admin/widgets/FreeSlots.tsx'
+import { default as default_d032a6d6c72b3205ed98c0e5512a9f0b } from '../../../booking/admin/widgets/BookingList.tsx'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -53,10 +57,14 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
+  "/booking/admin/components/StatusCell#StatusCell": StatusCell_16c22839a1404ffc9e50c6aef0d7b31c,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@/Header/RowLabel#RowLabel": RowLabel_ec255a65fa6fa8d1faeb09cf35284224,
   "@/Footer/RowLabel#RowLabel": RowLabel_1f6ff6ff633e3695d348f4f3c58f1466,
-  "@/components/BeforeDashboard#default": default_1a7510af427896d367a49dbf838d2de6,
+  "/booking/admin/components/index#GearNavLink": GearNavLink_117d21333c6e734e62e948a9441c0e99,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
+  "/booking/admin/components/index#FreeSlotsView": FreeSlotsView_117d21333c6e734e62e948a9441c0e99,
+  "./booking/admin/widgets/FreeSlots.tsx#default": default_f47074c61a49595021b228322b62aba8,
+  "./booking/admin/widgets/BookingList.tsx#default": default_d032a6d6c72b3205ed98c0e5512a9f0b,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

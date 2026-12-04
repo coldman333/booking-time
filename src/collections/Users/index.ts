@@ -12,7 +12,7 @@ export const Users: CollectionConfig = {
     update: authenticated,
   },
   admin: {
-    defaultColumns: ['name', 'email'],
+    defaultColumns: ['name', 'email', 'roles'],
     useAsTitle: 'name',
   },
   auth: true,
@@ -20,6 +20,21 @@ export const Users: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+    },
+    {
+      name: 'roles',
+      type: 'select',
+      hasMany: true,
+      required: true,
+      defaultValue: ['admin'],
+      options: [
+        { label: 'Admin', value: 'admin' },
+        { label: 'Super Admin', value: 'super-admin' },
+      ],
+      access: {
+        update: () => true,
+       // update: ({ req }) => Boolean(req.user && (req.user as { roles?: string[] }).roles?.includes('super-admin')),
+      },
     },
   ],
   timestamps: true,

@@ -12,6 +12,7 @@ import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
+import { bookingPlugin } from './booking'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 
@@ -26,7 +27,23 @@ export default buildConfig({
       beforeLogin: ['@/components/BeforeLogin'],
       // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below.
-      beforeDashboard: ['@/components/BeforeDashboard'],
+      // beforeDashboard: ['@/components/BeforeDashboard'],
+    },
+    dashboard: {
+      widgets: [
+        {
+          slug: 'free-slots',
+          Component: './booking/admin/widgets/FreeSlots.tsx#default',
+          minWidth: 'small',
+          maxWidth: 'full',
+        },
+        {
+          slug: 'booking-list',
+          Component: './booking/admin/widgets/BookingList.tsx#default',
+          minWidth: 'small',
+          maxWidth: 'full',
+        },
+      ],
     },
     importMap: {
       baseDir: path.resolve(dirname),
@@ -65,7 +82,7 @@ export default buildConfig({
   collections: [Pages, Posts, Media, Categories, Users],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
-  plugins,
+  plugins: [...plugins, bookingPlugin()],
   secret: process.env.PAYLOAD_SECRET,
   sharp,
   typescript: {
