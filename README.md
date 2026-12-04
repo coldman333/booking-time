@@ -180,6 +180,23 @@ Although Next.js includes a robust set of caching strategies out of the box, Pay
 
 To spin up this example locally, follow the [Quick Start](#quick-start). Then [Seed](#seed) the database with a few pages, posts, and projects.
 
+### Verification
+
+Use Node.js 24.22.3 (`nvm use`) and pnpm 11.1.2. The CI workflow checks types, lint, the production build, and integration and browser tests.
+
+Create a separate PostgreSQL database with a name ending in `_test`. Use its connection string for `BOOKING_TEST_DATABASE_URL`. Playwright starts its own app at `http://127.0.0.1:3100`.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec tsc --noEmit --incremental false
+pnpm lint
+export BOOKING_TEST_DATABASE_URL='postgresql://localhost:5432/booking_test'
+pnpm test:int
+DATABASE_URL="$BOOKING_TEST_DATABASE_URL" PAYLOAD_SECRET=booking-time-test-only-secret pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
 ### Working with Postgres
 
 Postgres and other SQL-based databases follow a strict schema for managing your data. In comparison to our MongoDB adapter, this means that there's a few extra steps to working with Postgres.

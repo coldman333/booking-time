@@ -20,7 +20,7 @@ const collections: CollectionSlug[] = [
   'search',
 ]
 
-const globals: GlobalSlug[] = ['header', 'footer']
+const globals = ['header', 'footer'] as const satisfies readonly GlobalSlug[]
 
 const categories = ['Technology', 'News', 'Finance', 'Design', 'Software', 'Engineering']
 
@@ -98,14 +98,17 @@ export const seed = async ({
     ),
   ])
 
+  const demoAuthorData = {
+    name: 'Demo Author',
+    email: 'demo-author@example.com',
+    password: 'password',
+    roles: ['admin' as const],
+  }
+
   const [demoAuthor, image1Doc, image2Doc, image3Doc, imageHomeDoc] = await Promise.all([
     payload.create({
       collection: 'users',
-      data: {
-        name: 'Demo Author',
-        email: 'demo-author@example.com',
-        password: 'password',
-      },
+      data: demoAuthorData,
     }),
     payload.create({
       collection: 'media',
