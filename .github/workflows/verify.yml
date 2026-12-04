@@ -41,6 +41,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit --incremental false
       - run: pnpm lint
+      - run: pnpm payload migrate
       - run: pnpm test:int
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium

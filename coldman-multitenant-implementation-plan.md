@@ -180,3 +180,18 @@ Coldman і `coldman.net` — тимчасові назва й домен для 
 [#1](https://github.com/coldman333/booking-time/issues/1) увійде в роботу над обмеженням перетину інтервалів. [#2](https://github.com/coldman333/booking-time/issues/2) охопить чергу з правилами конкретної організації. [#3](https://github.com/coldman333/booking-time/issues/3) стає частиною ізоляції та ролей. [#4](https://github.com/coldman333/booking-time/issues/4) охопить tenant-кабінет і пошту. [#5](https://github.com/coldman333/booking-time/issues/5) стосується адмінки організації, тарифів і лімітів. [#6](https://github.com/coldman333/booking-time/issues/6) і [#7](https://github.com/coldman333/booking-time/issues/7) забезпечують збірку, тести, міграції й розгортання.
 
 Ядро мультиорендності, домени та сайти організацій відстежуються в [#8](https://github.com/coldman333/booking-time/issues/8), [#9](https://github.com/coldman333/booking-time/issues/9) та [#10](https://github.com/coldman333/booking-time/issues/10). Основний лендінг у Payload, каталог послуг, календар і Google-вхід описані в [#11](https://github.com/coldman333/booking-time/issues/11), [#12](https://github.com/coldman333/booking-time/issues/12), [#13](https://github.com/coldman333/booking-time/issues/13) та [#14](https://github.com/coldman333/booking-time/issues/14). Наступні можливості Standard і Premium охоплюють [#15](https://github.com/coldman333/booking-time/issues/15), [#16](https://github.com/coldman333/booking-time/issues/16) та [#17](https://github.com/coldman333/booking-time/issues/17).
+
+## 9. Поточний стан і наступна задача
+
+| Статус | Що підтверджено |
+| --- | --- |
+| Готово в межах #6 | У `808723a` оновлено Payload, Next.js і React, виправлено перевірки та додано CI з окремою PostgreSQL. Перевірено генерацію типів та import map. Локально пройшли TypeScript, ESLint і production-збірка. |
+| Готово як база для переходу | У `930c302` збережено чинний одноорендний booking-плагін, інтеграцію з Payload і тест прострочення. У робочій копії пройшли 9 інтеграційних і 4 браузерні тести. Окремо перевірено завантаження слотів, показ конфлікту та успішне надсилання заявки на мобільному й десктопі. |
+| #6 залишається відкритою | Ще потрібні наскрізні сценарії для двох тенантів, клієнтського входу та повторного бронювання після прострочення. Чинні перевірки покривають одноорендну основу. |
+| Базовий обсяг #7 реалізовано | Додано початкову міграцію поточної схеми, вимкнено автоматичне застосування схеми, оновлено приклади оточення, Docker Compose та CI. На чистій PostgreSQL міграція застосувалася один раз, повторний запуск не змінив схему. Production-збірка й запуск застосунку пройшли. |
+
+**Перевірена відправна точка — [#7, базова міграція PostgreSQL](https://github.com/coldman333/booking-time/issues/7).** Поточна схема збережена в `src/migrations`. Інструкції запуску та порядок роботи з наявною базою описані в [README](./README.md#working-with-postgres).
+
+Перед підключенням наявної бази окремо звірити її каталог та історію міграцій і провести репетицію на копії. Локальна перевірка охопила чисту PostgreSQL. Docker Compose перевірено як конфігурацію, запуск контейнерів потребує середовища з Docker.
+
+**Далі — [#8, модель тенантів](https://github.com/coldman333/booking-time/issues/8).** Домени, двомовні лендінги, каталог послуг, календар і Google-вхід залишаються в #9–#14. Повторне бронювання та інші наскрізні сценарії #6 перевіряються після реалізації відповідних функцій. Сповіщення Standard і можливості Premium залишаються в #15–#17.

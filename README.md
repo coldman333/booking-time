@@ -41,7 +41,8 @@ pnpx create-payload-app my-project -t website
 
 1. First [clone the repo](#clone) if you have not done so already
 1. `cd my-project && cp .env.example .env` to copy the example environment variables
-1. `pnpm install && pnpm dev` to install dependencies and start the dev server
+1. Start PostgreSQL (for example, `docker compose up -d --wait postgres`). Set `DATABASE_URL` in `.env` if using a different database.
+1. Run `pnpm install --frozen-lockfile`, `pnpm payload migrate`, then `pnpm dev`.
 1. open `http://localhost:3000` to open the app in your browser
 
 That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
@@ -191,53 +192,39 @@ pnpm install --frozen-lockfile
 pnpm exec tsc --noEmit --incremental false
 pnpm lint
 export BOOKING_TEST_DATABASE_URL='postgresql://localhost:5432/booking_test'
+export DATABASE_URL="$BOOKING_TEST_DATABASE_URL"
+export PAYLOAD_SECRET=booking-time-test-only-secret
+pnpm payload migrate
 pnpm test:int
-DATABASE_URL="$BOOKING_TEST_DATABASE_URL" PAYLOAD_SECRET=booking-time-test-only-secret pnpm build
+pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
 ### Working with Postgres
 
-Postgres and other SQL-based databases follow a strict schema for managing your data. In comparison to our MongoDB adapter, this means that there's a few extra steps to working with Postgres.
-
-Note that often times when making big schema changes you can run the risk of losing data if you're not manually migrating it.
-
-#### Local development
-
-Ideally we recommend running a local copy of your database so that schema updates are as fast as possible. By default the Postgres adapter has `push: true` for development environments. This will let you add, modify and remove fields and collections without needing to run any data migrations.
-
-If your database is pointed to production you will want to set `push: false` otherwise you will risk losing data or having your migrations out of sync.
-
-#### Migrations
-
-[Migrations](https://payloadcms.com/docs/database/migrations) are essentially SQL code versions that keeps track of your schema. When deploy with Postgres you will need to make sure you create and then run your migrations.
-
-Locally create a migration
-
-```bash
-pnpm payload migrate:create
-```
-
-This creates the migration files you will need to push alongside with your new configuration.
-
-On the server after building and before running `pnpm start` you will want to run your migrations
+Payload applies versioned [migrations](https://payloadcms.com/docs/database/migrations) from `src/migrations`. Automatic schema push is disabled in all environments. Apply pending migrations before booting the app or running a build that reads PostgreSQL.
 
 ```bash
 pnpm payload migrate
+pnpm payload migrate:status
 ```
 
-This command will check for any migrations that have not yet been run and try to run them and it will keep a record of migrations that have been run in the database.
+Generate a new migration with `pnpm payload migrate:create <name>` after changing the Payload schema. Review and commit the generated migration, schema snapshot, and migration index together.
+
+The initial migration creates the schema on an empty database. For an existing database created by schema push, make a backup and compare its catalog and migration history with the baseline on an isolated copy before choosing an adoption path. The initial migration's rollback drops the tables it creates. For a database with data, plan recovery from a verified backup and rehearse it on a copy.
 
 ### Docker
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+Copy `.env.example` to `.env` and set the application secrets. Compose supplies the PostgreSQL URL inside the container and exposes the development database on `127.0.0.1:5433` for host tools.
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+```bash
+docker compose up -d --wait postgres
+docker compose run --rm payload sh -c 'corepack enable && pnpm install --frozen-lockfile && pnpm payload migrate'
+docker compose up payload
+```
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+Open `http://localhost:3000/admin`. PostgreSQL uses a dedicated `postgres_data` volume.
 
 ### Seed
 
@@ -255,7 +242,8 @@ The seed script will also create a demo user for demonstration purposes only:
 
 To run Payload in production, you need to build and start the Admin panel. To do so, follow these steps:
 
-1. Invoke the `next build` script by running `pnpm build` or `npm run build` in your project root. This creates a `.next` directory with a production-ready admin bundle.
+1. Prepare PostgreSQL and apply the reviewed migrations for the target schema before building. Follow [the migration instructions](#working-with-postgres) if the database already has data.
+1. Invoke the `next build` script by running `pnpm build` in your project root. This creates a `.next` directory with a production-ready admin bundle.
 1. Finally run `pnpm start` or `npm run start` to run Node in production and serve Payload from the `.build` directory.
 1. When you're ready to go live, see Deployment below for more details.
 
