@@ -3,37 +3,47 @@ import { sql } from '@payloadcms/db-postgres'
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 import type { Payload, PayloadRequest } from 'payload'
 
+import { getAdminHost, getBookingBaseDomain, isServiceHost, normalizeHost } from './hosts'
 import { findActiveTenant, getTenantIDs, isSuperAdmin, requireTransaction } from './tenantAccess'
 
 type BookingTenantRequest = Pick<PayloadRequest, 'headers' | 'payload' | 'user'>
 
-const hostnamePattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/
+export async function resolvePublicTenant(
+  req: Pick<BookingTenantRequest, 'headers' | 'payload'>,
+): Promise<{ id: number; name: string; slug: string } | null> {
+  const host = normalizeHost(req.headers.get('host'))
+  if (!host || isServiceHost(host)) return null
 
-const normalizeHost = (value: string | null | undefined): string | null => {
-  const hostname = value?.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '')
-  return hostname && hostnamePattern.test(hostname) ? hostname : null
-}
+  const base = getBookingBaseDomain()
+  if (base && host.endsWith(`.${base}`)) {
+    const slug = host.slice(0, -(base.length + 1))
+    if (slug.includes('.')) return null
 
-const getAdminHost = (): string | null => {
-  if (process.env.BOOKING_ADMIN_HOST) return normalizeHost(process.env.BOOKING_ADMIN_HOST)
-  try {
-    return normalizeHost(new URL(process.env.NEXT_PUBLIC_SERVER_URL ?? '').hostname)
-  } catch {
-    return null
+    const tenant = await findActiveTenant(req, slug)
+    return tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug } : null
   }
+
+  if (host === base) return null
+
+  const { docs: [tenant] } = await req.payload.find({
+    collection: 'tenants',
+    where: {
+      customDomain: { equals: host },
+      customDomainStatus: { equals: 'verified' },
+      status: { equals: 'active' },
+    },
+    depth: 0,
+    limit: 1,
+    select: { name: true, slug: true },
+    overrideAccess: true,
+  })
+  return tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug } : null
 }
 
 export const getPublicBookingTenant = async (
   req: BookingTenantRequest,
 ): Promise<{ tenantId: number; staff: false } | null> => {
-  const host = normalizeHost(req.headers.get('host'))
-  const base = normalizeHost(process.env.BOOKING_BASE_DOMAIN)
-  if (!host || !base || host === getAdminHost() || !host.endsWith(`.${base}`)) return null
-
-  const slug = host.slice(0, -(base.length + 1))
-  if (slug.includes('.')) return null
-
-  const tenant = await findActiveTenant(req, slug)
+  const tenant = await resolvePublicTenant(req)
   return tenant ? { tenantId: tenant.id, staff: false } : null
 }
 

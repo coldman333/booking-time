@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 import { redirects } from './redirects'
+import { tenantRouteHeader, tenantSitePrefix } from './src/booking/sitePaths'
 
 const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -46,6 +47,24 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   redirects,
+  async rewrites() {
+    // Keep the rewrite inside Next.js even when the ingress and the app use different origins.
+    return {
+      beforeFiles: [
+        {
+          source: '/((?!_next/static/|favicon\\.ico$|favicon\\.svg$).*)',
+          has: [{
+            type: 'header',
+            key: tenantRouteHeader,
+            value: '(?<tenant>[a-z0-9-]+)/(?<lang>uk|en)/(?<slug>[a-zA-Z0-9_-]+)',
+          }],
+          destination: `/${tenantSitePrefix}/:tenant/:lang/:slug`,
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

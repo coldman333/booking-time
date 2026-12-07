@@ -475,6 +475,14 @@ export interface Tenant {
   id: number;
   name: string;
   slug: string;
+  /**
+   * Enter a hostname without a protocol, port or path.
+   */
+  customDomain?: string | null;
+  /**
+   * Save the domain first. Set it to Verified after confirming ownership and HTTPS.
+   */
+  customDomainStatus?: ('pending' | 'verified') | null;
   status: 'draft' | 'active' | 'suspended';
   tier?: string | null;
   maxResources: number;
@@ -1597,6 +1605,8 @@ export interface UsersSelect<T extends boolean = true> {
 export interface TenantsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  customDomain?: T;
+  customDomainStatus?: T;
   status?: T;
   tier?: T;
   maxResources?: T;

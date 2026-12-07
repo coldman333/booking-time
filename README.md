@@ -53,6 +53,12 @@ The first platform user created in a fresh database is the super-admin. From the
 
 Set `BOOKING_BASE_DOMAIN` to the suffix used for tenant booking requests. With the example environment, a tenant with slug `salon` uses `salon.localhost:3000`. Point that hostname to the local application. The booking API resolves the tenant from the request host. Staff use the host in `NEXT_PUBLIC_SERVER_URL`, or the explicit `BOOKING_ADMIN_HOST`, and select their organization in the admin panel. The reverse proxy must preserve the original Host header.
 
+To check homepage routing locally, open `http://localhost:3000/` for BookingTime. Create an active tenant named **Demo Barbershop** with slug `demo-barbershop` in Payload, then open `http://demo-barbershop.localhost:3000/` or `/en` to see its current homepage. The tenant's public URL remains visible while Next.js routes it internally by tenant, language and page slug. Unknown or inactive tenant hostnames return 404 for site pages.
+
+A platform super-admin can save one custom hostname on a tenant. Confirm ownership with a DNS record, point traffic to the application, and configure the ingress to enforce HTTPS and preserve the original `Host`. After checking the certificate and hostname, set **Custom Domain Status** to **Verified**. The site and booking API then resolve that hostname to the active tenant. Changing the hostname resets verification. When changing `BOOKING_BASE_DOMAIN`, configure wildcard DNS and TLS for the new base before switching it. The tenant's slug determines its new subdomain, while its ID, bookings and verified custom domain stay associated with the same tenant.
+
+The admin host serves `/admin` and Payload's API. On tenant hosts, `/api` is limited to the registered public booking endpoints and methods. `/auth` and `/login` are reserved for the future sign-in flow and currently return 404. `BOOKING_AUTH_HOST` reserves a separate callback host if configured.
+
 ## How it works
 
 The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:

@@ -17,6 +17,16 @@ import { logoutEndpoint } from './endpoints/logout'
 import { afterBookingStatusChange } from './hooks/afterBookingStatusChange'
 import { expirePendingBookingsTask } from './jobs/expirePendingBookings'
 
+export const publicBookingEndpoints = [
+  resourcesEndpoint,
+  availableSlotsEndpoint,
+  createBookingEndpoint,
+  requestAccessEndpoint,
+  verifyAccessEndpoint,
+  myBookingsEndpoint,
+  logoutEndpoint,
+]
+
 export interface BookingPluginConfig {
   disabled?: boolean
   collections?: {
@@ -64,16 +74,7 @@ const buildPlugin =
         BookingSettings,
       ]
 
-      config.endpoints = [
-        ...incomingEndpoints,
-        resourcesEndpoint,
-        availableSlotsEndpoint,
-        createBookingEndpoint,
-        requestAccessEndpoint,
-        verifyAccessEndpoint,
-        myBookingsEndpoint,
-        logoutEndpoint,
-      ]
+      config.endpoints = [...incomingEndpoints, ...publicBookingEndpoints]
 
       config.jobs = {
         ...incomingJobs,

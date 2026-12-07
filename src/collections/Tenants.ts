@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type CollectionConfig } from 'payload'
 
+import { getBookingBaseDomain, isHostname, isReservedHost, isServiceHost, normalizeHostname } from '@/booking/hosts'
 import { BOOKING_SETTINGS_COLLECTION_SLUG } from '@/booking/types'
 import { getActiveTenantIDs, isSuperAdmin, requireTransaction, superAdminOnly } from '@/booking/tenantAccess'
 
@@ -22,6 +23,14 @@ export const Tenants: CollectionConfig = {
     },
   },
   hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (typeof data?.customDomain === 'string') {
+          data.customDomain = normalizeHostname(data.customDomain) || null
+        }
+        return data
+      },
+    ],
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation === 'create') {
@@ -35,6 +44,29 @@ export const Tenants: CollectionConfig = {
       },
     ],
     beforeChange: [
+      async ({ data, operation, originalDoc, req }) => {
+        if (operation === 'create') {
+          data.customDomainStatus = 'pending'
+          return data
+        }
+        if (data.customDomain === undefined && data.customDomainStatus === undefined) return data
+
+        const transaction = await requireTransaction(req)
+        const { rows: [current] } = await transaction.execute<{ custom_domain: string | null }>(
+          sql`SELECT custom_domain FROM tenants WHERE id = ${originalDoc.id} FOR UPDATE`,
+        )
+        if (!current) throw new APIError('Tenant not found.', 404)
+
+        const domain = data.customDomain === undefined ? current.custom_domain : data.customDomain
+        if (!domain || domain !== current.custom_domain) {
+          data.customDomainStatus = 'pending'
+        } else if (data.customDomainStatus === 'verified') {
+          if (domain !== originalDoc.customDomain || isReservedHost(domain)) {
+            throw new APIError('Reload the tenant and verify the current domain.', 409)
+          }
+        }
+        return data
+      },
       async ({ data, operation, originalDoc, req }) => {
         if (operation !== 'update' || data.maxResources === undefined) return data
 
@@ -60,9 +92,34 @@ export const Tenants: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      validate: (value: unknown) => {
+        if (typeof value !== 'string' || value.length > 63 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) {
+          return 'Use up to 63 lowercase letters, numbers and hyphens.'
+        }
+        const base = getBookingBaseDomain()
+        return !base || !isServiceHost(`${value}.${base}`) || 'This subdomain is reserved for the platform.'
+      },
+    },
+    {
+      name: 'customDomain',
+      type: 'text',
+      unique: true,
+      admin: { description: 'Enter a hostname without a protocol, port or path.' },
       validate: (value: unknown) =>
-        (typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) ||
-        'Use lowercase letters, numbers and hyphens only.',
+        value == null ||
+        (typeof value === 'string' && isHostname(value) && /\.[a-z][a-z0-9-]*$/.test(value) &&
+          !isReservedHost(value)) ||
+        'Enter a valid hostname outside the reserved platform and booking domains.',
+    },
+    {
+      name: 'customDomainStatus',
+      type: 'select',
+      defaultValue: 'pending',
+      options: [
+        { label: 'Pending', value: 'pending' },
+        { label: 'Verified', value: 'verified' },
+      ],
+      admin: { description: 'Save the domain first. Set it to Verified after confirming ownership and HTTPS.' },
     },
     {
       name: 'status',

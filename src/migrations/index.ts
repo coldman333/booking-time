@@ -1,6 +1,7 @@
 import * as migration_20261204_180249_initial_booking_schema from './20261204_180249_initial_booking_schema';
 import * as migration_20261207_085815_booking_tenants from './20261207_085815_booking_tenants';
 import * as migration_20261207_133540_isolate_document_locks from './20261207_133540_isolate_document_locks';
+import * as migration_20261207_142156_tenant_custom_domain from './20261207_142156_tenant_custom_domain';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261207_133540_isolate_document_locks.up,
     down: migration_20261207_133540_isolate_document_locks.down,
-    name: '20261207_133540_isolate_document_locks'
+    name: '20261207_133540_isolate_document_locks',
+  },
+  {
+    up: migration_20261207_142156_tenant_custom_domain.up,
+    down: migration_20261207_142156_tenant_custom_domain.down,
+    name: '20261207_142156_tenant_custom_domain'
   },
 ];

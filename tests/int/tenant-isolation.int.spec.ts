@@ -179,6 +179,78 @@ describe('tenant isolation', () => {
     expect((await resourcesEndpoint.handler(await publicRequest('unknown'))).status).toBe(404)
   })
 
+  it('routes verified custom domains to the same tenant as its subdomain', async () => {
+    const domain = `shop-${suffix}.example.com`
+    const replacement = `new-${suffix}.example.com`
+    const updateDomain = (data: { customDomain?: string | null; customDomainStatus?: 'verified' }) =>
+      payload.update({ collection: 'tenants', id: tenantA, data })
+    const requestResources = async (host: string) => resourcesEndpoint.handler(await createLocalReq({
+      req: { headers: new Headers({ host, cookie: `payload-tenant=${tenantB}` }) },
+    }, payload))
+
+    try {
+      await expect(updateDomain({ customDomain: ` ${domain.toUpperCase()}. `, customDomainStatus: 'verified' }))
+        .resolves.toMatchObject({ customDomain: domain, customDomainStatus: 'pending' })
+      expect((await requestResources(domain)).status).toBe(404)
+      await expect(payload.update({
+        collection: 'tenants', id: tenantB, data: { customDomain: domain.toUpperCase() },
+      })).rejects.toThrow()
+      await expect(updateDomain({ customDomain: `b-${suffix}.booking-test.local` })).rejects.toThrow()
+      await expect(updateDomain({ customDomain: `https://${domain}` })).rejects.toThrow()
+
+      await updateDomain({ customDomainStatus: 'verified' })
+      for (const host of [`${domain.toUpperCase()}.:443`, `a-${suffix}.booking-test.local`]) {
+        const response = await requestResources(host)
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({ docs: [{ id: resourceA, name: 'Zone A' }] })
+      }
+      const other = await requestResources(`b-${suffix}.booking-test.local`)
+      expect(await other.json()).toEqual({ docs: [{ id: resourceB, name: 'Zone B' }] })
+
+      const code = '234567'
+      const originalHost = `a-${suffix}.booking-test.local`
+      await payload.create({ collection: 'access-codes', data: {
+        tenant: tenantA, email, codeHash: await hashAccessCode(code),
+        expiresAt: new Date(Date.now() + 60_000).toISOString(), used: false,
+      } })
+      const session = await verifyAccessEndpoint.handler(await createLocalReq({ req: {
+        headers: new Headers({ host: originalHost }),
+        json: async () => ({ email, code }),
+      } }, payload))
+      expect(session.status).toBe(200)
+      const { refreshToken } = await session.json() as { refreshToken: string }
+      const getBookings = async (host: string) => myBookingsEndpoint.handler(await createLocalReq({
+        req: { headers: new Headers({ host, authorization: `Bearer ${refreshToken}` }) },
+      }, payload))
+      const expectOwnBooking = async (host: string) => {
+        const response = await getBookings(host)
+        expect(response.status).toBe(200)
+        const { bookings } = await response.json() as { bookings: { id: number }[] }
+        expect(bookings.map(({ id }) => id)).toEqual([bookingA])
+      }
+      await expectOwnBooking(originalHost)
+      process.env.BOOKING_BASE_DOMAIN = 'new-booking-test.local'
+      try {
+        await expectOwnBooking(`a-${suffix}.new-booking-test.local`)
+        await expectOwnBooking(domain)
+        expect((await getBookings(originalHost)).status).toBe(404)
+        expect((await getBookings(`b-${suffix}.new-booking-test.local`)).status).toBe(401)
+      } finally {
+        process.env.BOOKING_BASE_DOMAIN = 'booking-test.local'
+      }
+
+      await payload.update({ collection: 'tenants', id: tenantA, data: { status: 'suspended' } })
+      expect((await requestResources(domain)).status).toBe(404)
+      await payload.update({ collection: 'tenants', id: tenantA, data: { status: 'active' } })
+      await expect(updateDomain({ customDomain: replacement, customDomainStatus: 'verified' }))
+        .resolves.toMatchObject({ customDomain: replacement, customDomainStatus: 'pending' })
+      expect((await requestResources(domain)).status).toBe(404)
+      expect((await requestResources(replacement)).status).toBe(404)
+    } finally {
+      await payload.update({ collection: 'tenants', id: tenantA, data: { customDomain: null, status: 'active' } })
+    }
+  })
+
   it('binds access codes and sessions to the tenant even for the same email', async () => {
     const code = '123456'
     await payload.create({ collection: 'access-codes', data: {
