@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { enforceTenant, tenantAccess, tenantCreate } from '../tenantAccess'
+
 import { CUSTOMER_COLLECTION_SLUG } from '../types'
 
 export const Customers: CollectionConfig = {
@@ -10,13 +12,23 @@ export const Customers: CollectionConfig = {
     group: 'Booking',
   },
   access: {
-    read: ({ req }) => Boolean(req.user),
-    create: () => true,
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    read: tenantAccess(),
+    create: tenantCreate(),
+    update: tenantAccess(),
+    delete: tenantAccess('tenant-admin'),
   },
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (typeof data?.email === 'string') data.email = data.email.trim().toLowerCase()
+        return data
+      },
+    ],
+    beforeChange: [enforceTenant()],
+  },
+  indexes: [{ fields: ['tenant', 'email'], unique: true }],
   fields: [
-    { name: 'email', type: 'email', required: true, unique: true, index: true },
+    { name: 'email', type: 'email', required: true, index: true },
     { name: 'name', type: 'text' },
     { name: 'phone', type: 'text' },
     {
@@ -28,6 +40,7 @@ export const Customers: CollectionConfig = {
       name: 'accessTokens',
       type: 'array',
       hidden: true,
+      access: { create: () => false, read: () => false, update: () => false },
       admin: {
         readOnly: true,
         disabled: true,

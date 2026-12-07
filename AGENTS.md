@@ -21,6 +21,12 @@ Payload CMS skill: `.agents/skills/payload/`. Reference: `.agents/skills/payload
 - Dry-run check of CSS layout shifts before UI completion.
 
 
+## Multi-agent implementation
+
+For multi-agent tasks, Astra owns scope, architecture, and acceptance. Assign Sol a backend slice with explicit file ownership and interfaces. Assign Terra independent test coverage and review against the issue. Add a frontend Sol when the task has a separate UI slice. Agents work on the same checkout, so coordinate shared interfaces and leave integration to Astra.
+
+Before accepting a task, Astra checks each issue criterion against the actual diff and test results. Return failures to the responsible agent with the failing case, integrate the fix, and repeat the affected checks. For tenant isolation, demonstrate both allowed operations and denied cross-tenant operations on two organizations.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

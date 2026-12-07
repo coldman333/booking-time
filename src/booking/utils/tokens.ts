@@ -1,3 +1,4 @@
+import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { hash, compare } from 'bcryptjs'
 import { SignJWT, jwtVerify } from 'jose'
 
@@ -13,30 +14,39 @@ const getSecret = (): Uint8Array => {
 export interface CustomerTokenClaims {
   sub: string
   cid: string
+  tid: string
   iat: number
   exp: number
 }
 
-export const hashAccessToken = async (token: string): Promise<string> => hash(token, TOKEN_HASH_ROUNDS)
+// Hash the entire JWT before bcrypt, which only uses the first 72 bytes.
+const tokenDigest = (token: string): string => createHash('sha256').update(token).digest('hex')
+
+export const hashAccessToken = (token: string): Promise<string> =>
+  hash(tokenDigest(token), TOKEN_HASH_ROUNDS)
 
 export const verifyAccessTokenHash = async (token: string, hashed: string): Promise<boolean> =>
-  compare(token, hashed)
+  compare(tokenDigest(token), hashed)
 
-export const issueCustomerRefreshToken = async (customerId: string): Promise<{ token: string; expiresAt: Date }> => {
+export const issueCustomerRefreshToken = async (customerId: string, tenantId: number): Promise<{ token: string; expiresAt: Date }> => {
   const expiresAt = new Date(Date.now() + ACCESS_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000)
-  const token = await new SignJWT({ cid: customerId })
+  const token = await new SignJWT({ cid: customerId, tid: String(tenantId) })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(customerId)
     .setIssuedAt()
+    .setJti(randomUUID())
     .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
     .sign(getSecret())
   return { token, expiresAt }
 }
 
-export const verifyCustomerRefreshToken = async (token: string): Promise<CustomerTokenClaims | null> => {
+export const verifyCustomerRefreshToken = async (token: string, tenantId: number): Promise<CustomerTokenClaims | null> => {
   try {
-    const { payload } = await jwtVerify(token, getSecret())
-    if (typeof payload.cid !== 'string' || typeof payload.sub !== 'string') return null
+    const { payload } = await jwtVerify(token, getSecret(), {
+      algorithms: ['HS256'],
+      requiredClaims: ['exp', 'iat', 'jti'],
+    })
+    if (typeof payload.cid !== 'string' || payload.sub !== payload.cid || payload.tid !== String(tenantId)) return null
     return payload as unknown as CustomerTokenClaims
   } catch {
     return null
@@ -45,10 +55,9 @@ export const verifyCustomerRefreshToken = async (token: string): Promise<Custome
 
 export const hashAccessCode = async (code: string): Promise<string> => hash(code, TOKEN_HASH_ROUNDS)
 
-export const generateAccessCode = (): string => {
-  const n = Math.floor(100000 + Math.random() * 900000)
-  return String(n)
-}
+export const verifyAccessCode = (code: string, hashed: string): Promise<boolean> => compare(code, hashed)
+
+export const generateAccessCode = (): string => String(randomInt(100000, 1000000))
 
 export const extractBearerToken = (authHeader: string | null | undefined): string | null => {
   if (!authHeader) return null

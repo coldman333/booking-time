@@ -1,105 +1,108 @@
 import type { Endpoint } from 'payload'
-import { addDays } from 'date-fns'
 
-import { hashAccessCode, verifyAccessTokenHash, issueCustomerRefreshToken, extractBearerToken } from '../utils/tokens'
-
-const CODE_TTL_MINUTES = 10
+import { getPublicBookingTenant, withBookingTenantTransaction } from '../requestTenant'
+import { hashAccessToken, issueCustomerRefreshToken, verifyAccessCode } from '../utils/tokens'
 
 export const verifyAccessEndpoint: Endpoint = {
   path: '/booking/verify-access',
   method: 'post',
   handler: async (req) => {
-    const body = (await req.json?.()) as { email?: string; code?: string } | null
-    const email = body?.email?.toLowerCase().trim()
-    const code = body?.code?.trim()
+    const tenant = await getPublicBookingTenant(req)
+    if (!tenant) return Response.json({ error: 'tenant not found' }, { status: 404 })
+    const scope = { tenant: { equals: tenant.tenantId } }
 
-    if (!email || !code) {
+    const body = (await req.json?.()) as { email?: string; code?: string } | null
+    const email = typeof body?.email === 'string' ? body.email.toLowerCase().trim() : ''
+    const code = typeof body?.code === 'string' ? body.code.trim() : ''
+    if (!email || !/^\d{6}$/.test(code)) {
       return Response.json({ error: 'email and code required' }, { status: 400 })
     }
-
+    const criteria = {
+      ...scope,
+      email: { equals: email },
+      used: { equals: false },
+      expiresAt: { greater_than: new Date().toISOString() },
+    }
     const codes = await req.payload.find({
       collection: 'access-codes',
-      where: {
-        and: [
-          { email: { equals: email } },
-          { used: { equals: false } },
-        ],
-      },
+      where: criteria,
       sort: '-createdAt',
       limit: 5,
       depth: 0,
+      overrideAccess: true,
     })
 
-    let matchedId: string | number | null = null
+    let matchedId: number | null = null
     for (const doc of codes.docs) {
-      const codeDoc = doc as { id: string | number; codeHash: string; expiresAt: string; used: boolean }
-      if (codeDoc.used) continue
-      if (new Date(codeDoc.expiresAt).getTime() < Date.now()) continue
-      const ok = await verifyAccessTokenHash(code, codeDoc.codeHash)
-      if (ok) {
-        matchedId = codeDoc.id
+      if (await verifyAccessCode(code, doc.codeHash)) {
+        matchedId = doc.id
         break
       }
     }
-
-    if (!matchedId) {
+    if (matchedId == null) {
       return Response.json({ error: 'invalid or expired code' }, { status: 401 })
     }
 
-    await req.payload.update({
-      collection: 'access-codes',
-      id: matchedId,
-      data: { used: true },
-    })
-
-    const customers = await req.payload.find({
-      collection: 'customers',
-      where: { email: { equals: email } },
-      limit: 1,
-      depth: 0,
-    })
-
-    let customerId: string | number
-    if (customers.docs[0]) {
-      customerId = (customers.docs[0] as { id: string | number }).id
-      const c = customers.docs[0] as { accessTokens?: { expiresAt: string }[] }
-      const active = (c.accessTokens ?? []).filter((t) => new Date(t.expiresAt).getTime() > Date.now())
-      if (active.length !== (c.accessTokens ?? []).length) {
-        await req.payload.update({
-          collection: 'customers',
-          id: customerId,
-          data: { accessTokens: active },
-        })
-      }
-    } else {
-      const created = await req.payload.create({
-        collection: 'customers',
-        data: { email },
+    const codeId = matchedId
+    return withBookingTenantTransaction(req.payload, tenant.tenantId, async (req) => {
+      const consumed = await req.payload.update({
+        collection: 'access-codes',
+        where: {
+          ...criteria,
+          id: { equals: codeId },
+          expiresAt: { greater_than: new Date().toISOString() },
+        },
+        req,
+        data: { used: true },
+        depth: 0,
+        overrideAccess: true,
       })
-      customerId = created.id
-    }
+      if (consumed.errors.length) throw new Error('Unable to redeem access code')
+      if (!consumed.docs.length) {
+        return Response.json({ error: 'invalid or expired code' }, { status: 401 })
+      }
 
-    const { token, expiresAt } = await issueCustomerRefreshToken(String(customerId))
-    const tokenHash = await hashAccessCode(token)
+      const customers = await req.payload.find({
+        collection: 'customers',
+        req,
+        showHiddenFields: true,
+        where: { ...scope, email: { equals: email } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const customer = customers.docs[0] ?? await req.payload.create({
+        collection: 'customers',
+        req,
+        showHiddenFields: true,
+        data: { tenant: tenant.tenantId, email },
+        depth: 0,
+        overrideAccess: true,
+      })
 
-    const customer = (await req.payload.findByID({
-      collection: 'customers',
-      id: customerId,
-    })) as { accessTokens?: unknown[] }
+      const { token, expiresAt } = await issueCustomerRefreshToken(String(customer.id), tenant.tenantId)
+      const tokenHash = await hashAccessToken(token)
+      const now = new Date()
+      const accessTokens = [
+        ...(customer.accessTokens ?? []).filter((entry) => new Date(entry.expiresAt) > now),
+        { tokenHash, createdAt: now.toISOString(), expiresAt: expiresAt.toISOString() },
+      ]
 
-    const accessTokens = [
-      ...((customer.accessTokens ?? []) as { tokenHash: string; createdAt: string; expiresAt: string }[]),
-      { tokenHash, createdAt: new Date().toISOString(), expiresAt: expiresAt.toISOString() },
-    ]
-
-    await req.payload.update({
-      collection: 'customers',
-      id: customerId,
-      data: { accessTokens },
+      const saved = await req.payload.update({
+        collection: 'customers',
+        req,
+        showHiddenFields: true,
+        where: { ...scope, id: { equals: customer.id } },
+        data: { accessTokens },
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (!saved.docs.length) {
+        throw new Error('Unable to create session')
+      }
+      return Response.json({ refreshToken: token, expiresAt: expiresAt.toISOString() }, {
+        headers: { 'Cache-Control': 'no-store' },
+      })
     })
-
-    return Response.json({ refreshToken: token, expiresAt: expiresAt.toISOString() })
   },
 }
-
-export const _unused = { addDays, extractBearerToken }

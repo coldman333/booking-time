@@ -1,8 +1,8 @@
-import type { CollectionConfig, FieldAccess } from 'payload'
+import type { CollectionConfig } from 'payload'
+
+import { enforceTenant, tenantAccess, tenantCreate } from '../tenantAccess'
 
 import { BOOKING_COLLECTION_SLUG, type BookingStatus, type CreatedBy } from '../types'
-
-const adminOnly: FieldAccess = ({ req }) => Boolean(req.user)
 
 const statusOptions: { label: string; value: BookingStatus }[] = [
   { label: 'Pending', value: 'pending' },
@@ -29,10 +29,10 @@ export const Bookings: CollectionConfig = {
     group: 'Booking',
   },
   access: {
-    read: ({ req }) => Boolean(req.user),
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    read: tenantAccess(),
+    create: tenantCreate(),
+    update: tenantAccess(),
+    delete: tenantAccess('tenant-admin'),
   },
   fields: [
     {
@@ -86,8 +86,15 @@ export const Bookings: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data }) => {
-        if (data?.createdBy === 'admin') data.expiresAt = null
+      enforceTenant(undefined, ['resource', 'customer']),
+      ({ data, operation, originalDoc, req }) => {
+        if (operation === 'create') {
+          data.createdBy = req.user ? 'admin' : 'customer'
+          data.status = req.user ? 'confirmed' : 'pending'
+        } else {
+          data.createdBy = originalDoc.createdBy
+        }
+        if (data.createdBy === 'admin') data.expiresAt = null
         return data
       },
     ],

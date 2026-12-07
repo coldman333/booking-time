@@ -1,0 +1,260 @@
+// @vitest-environment node
+import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { configureTestEnvironment } from '../helpers/testEnvironment'
+import { resourcesEndpoint } from '@/booking/endpoints/resources'
+import { createBookingEndpoint } from '@/booking/endpoints/createBooking'
+import { verifyAccessEndpoint } from '@/booking/endpoints/verifyAccess'
+import { myBookingsEndpoint } from '@/booking/endpoints/myBookings'
+import { hashAccessCode } from '@/booking/utils/tokens'
+import { expirePendingBookingsTask } from '@/booking/jobs/expirePendingBookings'
+import BookingListWidget from '@/booking/admin/widgets/BookingList'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+let payload: Payload
+let tenantA: number
+let tenantB: number
+let resourceA: number
+let resourceB: number
+let customerA: number
+let customerB: number
+let bookingA: number
+let bookingB: number
+let adminA: PayloadRequest
+let adminB: PayloadRequest
+let staffA: PayloadRequest
+let mixed: PayloadRequest
+let superAdmin: PayloadRequest
+const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+const email = `shared-${suffix}@example.com`
+
+// All fixtures live in BOOKING_TEST_DATABASE_URL, never in DATABASE_URL from .env.
+describe('tenant isolation', () => {
+  beforeAll(async () => {
+    configureTestEnvironment()
+    process.env.BOOKING_BASE_DOMAIN = 'booking-test.local'
+    const { default: config } = await import('@/payload.config')
+    payload = await getPayload({ config: await config })
+
+    const a = await payload.create({ collection: 'tenants', data: { name: 'Tenant A', slug: `a-${suffix}`, status: 'active', tier: 'free', maxResources: 2 } })
+    const b = await payload.create({ collection: 'tenants', data: { name: 'Tenant B', slug: `b-${suffix}`, status: 'active', tier: 'free', maxResources: 2 } })
+    tenantA = a.id
+    tenantB = b.id
+    const platform = await payload.create({ collection: 'users', data: { email: `super-${suffix}@example.com`, password: 'test-password', roles: ['super-admin'] } })
+    const userA = await payload.create({ collection: 'users', data: { email: `admin-a-${suffix}@example.com`, password: 'test-password', roles: [], tenants: [{ tenant: tenantA, roles: ['tenant-admin'] }] } })
+    const userB = await payload.create({ collection: 'users', data: { email: `admin-b-${suffix}@example.com`, password: 'test-password', roles: [], tenants: [{ tenant: tenantB, roles: ['tenant-admin'] }] } })
+    const staff = await payload.create({ collection: 'users', data: { email: `staff-a-${suffix}@example.com`, password: 'test-password', roles: [], tenants: [{ tenant: tenantA, roles: ['staff'] }] } })
+    const mixedUser = await payload.create({ collection: 'users', data: { email: `mixed-${suffix}@example.com`, password: 'test-password', roles: [], tenants: [{ tenant: tenantA, roles: ['tenant-admin'] }, { tenant: tenantB, roles: ['staff'] }] } })
+    const request = (user: typeof userA, tenant: number) => createLocalReq({ user: { ...user, collection: 'users' }, req: { headers: new Headers({ cookie: `payload-tenant=${tenant}` }) } }, payload)
+    adminA = await request(userA, tenantA)
+    adminB = await request(userB, tenantB)
+    staffA = await request(staff, tenantA)
+    mixed = await request(mixedUser, tenantB)
+    superAdmin = await request(platform, tenantA)
+
+    resourceA = (await payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Zone A' } })).id
+    resourceB = (await payload.create({ collection: 'resources', data: { tenant: tenantB, name: 'Zone B' } })).id
+    customerA = (await payload.create({ collection: 'customers', data: { tenant: tenantA, email, name: 'Customer A' } })).id
+    customerB = (await payload.create({ collection: 'customers', data: { tenant: tenantB, email, name: 'Customer B' } })).id
+    const weeklyHours = ['1', '2', '3', '4', '5', '6', '7'].map((day) => ({ day: day as '1' | '2' | '3' | '4' | '5' | '6' | '7', startTime: '00:00', endTime: '23:30' }))
+    await payload.create({ collection: 'schedules', data: { tenant: tenantA, resource: resourceA, slotDuration: 30, weeklyHours } })
+    await payload.create({ collection: 'schedules', data: { tenant: tenantB, resource: resourceB, slotDuration: 30, weeklyHours } })
+    const startTime = '2030-01-01T10:00:00.000Z'
+    const endTime = '2030-01-01T10:30:00.000Z'
+    bookingA = (await payload.create({ collection: 'bookings', data: { tenant: tenantA, resource: resourceA, customer: customerA, startTime, endTime, status: 'confirmed', createdBy: 'admin' } })).id
+    bookingB = (await payload.create({ collection: 'bookings', data: { tenant: tenantB, resource: resourceB, customer: customerB, startTime, endTime, status: 'confirmed', createdBy: 'admin' } })).id
+  }, 60_000)
+
+  afterAll(async () => {
+    if (!payload) return
+    for (const collection of ['bookings', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
+      await payload.delete({ collection, where: { tenant: { in: [tenantA, tenantB].filter(Boolean) } } })
+    }
+    await payload.delete({ collection: 'users', where: { email: { in: [`admin-a-${suffix}@example.com`, `admin-b-${suffix}@example.com`, `staff-a-${suffix}@example.com`, `mixed-${suffix}@example.com`, `super-${suffix}@example.com`] } } })
+    await payload.delete({ collection: 'tenants', where: { id: { in: [tenantA, tenantB].filter(Boolean) } } })
+    await payload.db.destroy?.()
+  }, 60_000)
+
+  it('keeps identical customer emails and booking times independent', async () => {
+    expect(customerA).not.toBe(customerB)
+    expect(bookingA).not.toBe(bookingB)
+    for (const [req, own, other] of [[adminA, bookingA, bookingB], [adminB, bookingB, bookingA]] as const) {
+      const result = await payload.find({ collection: 'bookings', req, overrideAccess: false, depth: 0 })
+      const ids = result.docs.map((doc) => doc.id)
+      expect(ids).toContain(own)
+      expect(ids).not.toContain(other)
+      await expect(payload.findByID({ collection: 'bookings', id: other, req, overrideAccess: false })).rejects.toThrow()
+      await expect(payload.update({ collection: 'bookings', id: other, data: { status: 'cancelled' }, req, overrideAccess: false })).rejects.toThrow()
+    }
+    const all = await payload.find({ collection: 'bookings', req: superAdmin, overrideAccess: false, depth: 0 })
+    expect(all.docs.map((doc) => doc.id)).toEqual(expect.arrayContaining([bookingA, bookingB]))
+  })
+
+  it('reserves shared Payload document locks for platform editors', async () => {
+    const lock = await payload.create({
+      collection: 'payload-locked-documents',
+      data: { globalSlug: 'header', user: { relationTo: 'users', value: superAdmin.user!.id } },
+      req: superAdmin,
+      overrideAccess: false,
+    })
+
+    try {
+      for (const req of [adminA, staffA]) {
+        await expect(payload.find({
+          collection: 'payload-locked-documents', req, overrideAccess: false,
+        })).resolves.toMatchObject({ docs: [] })
+      }
+    } finally {
+      await payload.delete({ collection: 'payload-locked-documents', id: lock.id })
+    }
+  })
+
+  it('isolates resource, schedule and customer queries in both directions', async () => {
+    for (const [req, ownTenant, otherTenant] of [[adminA, tenantA, tenantB], [adminB, tenantB, tenantA]] as const) {
+      for (const collection of ['resources', 'schedules', 'customers'] as const) {
+        const result = await payload.find({ collection, req, overrideAccess: false, depth: 0 })
+        expect(result.docs.some((doc) => doc.tenant === ownTenant)).toBe(true)
+        expect(result.docs.some((doc) => doc.tenant === otherTenant)).toBe(false)
+      }
+    }
+  })
+
+  it('rejects cross-tenant relationships even for trusted server operations', async () => {
+    await expect(payload.create({ collection: 'schedules', data: { tenant: tenantA, resource: resourceB, slotDuration: 30 } })).rejects.toThrow()
+    await expect(payload.create({ collection: 'bookings', data: { tenant: tenantA, resource: resourceA, customer: customerB, startTime: '2030-01-02T10:00:00.000Z', endTime: '2030-01-02T10:30:00.000Z', status: 'confirmed', createdBy: 'admin' } })).rejects.toThrow()
+    await expect(payload.update({ collection: 'resources', id: resourceA, data: { tenant: tenantB } })).rejects.toThrow()
+  })
+
+  it('prevents staff from managing resources and tenant administrators from changing platform limits', async () => {
+    await expect(payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Forbidden' }, req: staffA, overrideAccess: false })).rejects.toThrow()
+    await expect(payload.update({ collection: 'tenants', id: tenantA, data: { maxResources: 99 }, req: adminA, overrideAccess: false })).rejects.toThrow()
+    await expect(payload.update({ collection: 'users', id: adminA.user!.id, data: { roles: ['super-admin'] }, req: adminA, overrideAccess: false })).resolves.toMatchObject({ roles: [] })
+    await expect(payload.update({ collection: 'resources', id: resourceB, data: { name: 'Forbidden' }, req: mixed, overrideAccess: false })).rejects.toThrow()
+    await expect(payload.update({ collection: 'resources', id: resourceA, data: { name: 'Allowed' }, req: mixed, overrideAccess: false })).resolves.toMatchObject({ name: 'Allowed' })
+    await payload.update({ collection: 'resources', id: resourceA, data: { name: 'Zone A' } })
+  })
+
+  it('serializes concurrent resource activation at the tenant limit', async () => {
+    const results = await Promise.allSettled([
+      payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Concurrent A1' } }),
+      payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Concurrent A2' } }),
+    ])
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1)
+    await payload.delete({ collection: 'resources', where: { tenant: { equals: tenantA }, name: { in: ['Concurrent A1', 'Concurrent A2'] } } })
+  })
+
+  it('enforces independent active resource limits including reactivation', async () => {
+    const secondA = await payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Second A' } })
+    const inactiveA = await payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Inactive A', active: false } })
+    await expect(payload.create({ collection: 'resources', data: { tenant: tenantA, name: 'Third A' } })).rejects.toThrow()
+    await expect(payload.update({ collection: 'resources', id: inactiveA.id, data: { active: true } })).rejects.toThrow()
+    const secondB = await payload.create({ collection: 'resources', data: { tenant: tenantB, name: 'Second B' }, depth: 0 })
+    expect(secondB.tenant).toBe(tenantB)
+    await payload.delete({ collection: 'resources', id: secondA.id })
+    await payload.delete({ collection: 'resources', id: inactiveA.id })
+    await payload.delete({ collection: 'resources', id: secondB.id })
+  })
+
+  it('scopes public resource lists and rejects another tenant resource', async () => {
+    const publicRequest = (slug: string, body?: unknown) => createLocalReq({
+      req: {
+        headers: new Headers({ host: `${slug}.booking-test.local` }),
+        json: async () => body,
+      },
+    }, payload)
+    const a = await publicRequest(`a-${suffix}`)
+    const b = await publicRequest(`b-${suffix}`)
+    const responseA = await resourcesEndpoint.handler(a)
+    const responseB = await resourcesEndpoint.handler(b)
+    expect(await responseA.json()).toEqual({ docs: [{ id: resourceA, name: 'Zone A' }] })
+    expect(await responseB.json()).toEqual({ docs: [{ id: resourceB, name: 'Zone B' }] })
+    const foreignBooking = await createBookingEndpoint.handler(await publicRequest(`a-${suffix}`, {
+      resource: resourceB,
+      startTime: '2030-01-02T10:00:00.000Z',
+      customer: { email },
+    }))
+    expect(foreignBooking.status).toBe(404)
+    expect((await resourcesEndpoint.handler(await publicRequest('unknown'))).status).toBe(404)
+  })
+
+  it('binds access codes and sessions to the tenant even for the same email', async () => {
+    const code = '123456'
+    await payload.create({ collection: 'access-codes', data: {
+      tenant: tenantA, email, codeHash: await hashAccessCode(code),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(), used: false,
+    } })
+    const request = (slug: string, token?: string) => createLocalReq({ req: {
+      headers: new Headers({ host: `${slug}.booking-test.local`, ...(token ? { authorization: `Bearer ${token}` } : {}) }),
+      json: async () => ({ email, code }),
+    } }, payload)
+    expect((await verifyAccessEndpoint.handler(await request(`b-${suffix}`))).status).toBe(401)
+    const verified = await verifyAccessEndpoint.handler(await request(`a-${suffix}`))
+    expect(verified.status).toBe(200)
+    const { refreshToken } = await verified.json() as { refreshToken: string }
+    expect((await verifyAccessEndpoint.handler(await request(`a-${suffix}`))).status).toBe(401)
+    expect((await myBookingsEndpoint.handler(await request(`b-${suffix}`, refreshToken))).status).toBe(401)
+    const own = await myBookingsEndpoint.handler(await request(`a-${suffix}`, refreshToken))
+    expect(own.status).toBe(200)
+    const result = await own.json() as { bookings: { id: number }[] }
+    expect(result.bookings.map(({ id }) => id)).toContain(bookingA)
+    expect(result.bookings.map(({ id }) => id)).not.toContain(bookingB)
+  })
+
+  it('creates independent pending public bookings and ignores supplied status', async () => {
+    for (const [slug, tenant, resource, customer] of [
+      [`a-${suffix}`, tenantA, resourceA, customerA],
+      [`b-${suffix}`, tenantB, resourceB, customerB],
+    ] as const) {
+      const req = await createLocalReq({ req: {
+        headers: new Headers({ host: `${slug}.booking-test.local` }),
+        json: async () => ({ resource, startTime: '2030-01-05T10:00:00.000Z', customer: { email }, status: 'confirmed', createdBy: 'admin' }),
+      } }, payload)
+      const response = await createBookingEndpoint.handler(req)
+      expect(response.status).toBe(201)
+      const { booking } = await response.json() as { booking: { tenant: number; customer: number; status: string; createdBy: string } }
+      expect(booking).toMatchObject({ tenant, customer, status: 'pending', createdBy: 'customer' })
+    }
+  })
+
+  it('applies each tenant expiry setting without expiring future bookings', async () => {
+    const settingsA = await payload.find({ collection: 'booking-settings', where: { tenant: { equals: tenantA } }, depth: 0 })
+    const settingsForB = await payload.find({ collection: 'booking-settings', where: { tenant: { equals: tenantB } }, depth: 0 })
+    expect(settingsA.docs).toHaveLength(1)
+    expect(settingsForB.docs).toHaveLength(1)
+    await expect(payload.create({ collection: 'booking-settings', data: { tenant: tenantA } })).rejects.toThrow()
+    await payload.update({ collection: 'booking-settings', id: settingsA.docs[0].id, data: { pendingExpiration: { enabled: true } } })
+    const settingsB = await payload.update({ collection: 'booking-settings', id: settingsForB.docs[0].id, data: { pendingExpiration: { enabled: false } } })
+    const expiredAt = new Date(Date.now() - 60_000).toISOString()
+    const future = new Date(Date.now() + 60_000).toISOString()
+    const makePending = (tenant: number, resource: number, customer: number, day: string, expiresAt: string) =>
+      payload.create({ collection: 'bookings', data: {
+        tenant, resource, customer, startTime: `${day}T10:00:00.000Z`, endTime: `${day}T10:30:00.000Z`,
+        status: 'pending', createdBy: 'customer', expiresAt,
+      } })
+    const dueA = await makePending(tenantA, resourceA, customerA, '2030-01-03', expiredAt)
+    const dueB = await makePending(tenantB, resourceB, customerB, '2030-01-03', expiredAt)
+    const laterB = await makePending(tenantB, resourceB, customerB, '2030-01-04', future)
+    const handler = expirePendingBookingsTask.handler
+    if (typeof handler !== 'function') throw new Error('Expected an inline expiry handler')
+    await handler({ req: await createLocalReq({}, payload) } as Parameters<typeof handler>[0])
+    expect((await payload.findByID({ collection: 'bookings', id: dueA.id })).status).toBe('expired')
+    expect((await payload.findByID({ collection: 'bookings', id: dueB.id })).status).toBe('pending')
+    expect((await payload.findByID({ collection: 'bookings', id: laterB.id })).status).toBe('pending')
+    await payload.update({ collection: 'booking-settings', id: settingsB.id, data: { pendingExpiration: { enabled: true } } })
+    await handler({ req: await createLocalReq({}, payload) } as Parameters<typeof handler>[0])
+    expect((await payload.findByID({ collection: 'bookings', id: dueB.id })).status).toBe('expired')
+  })
+
+  it('renders only the selected tenant bookings in the dashboard widget', async () => {
+    adminA.headers.set('host', '127.0.0.1:3100')
+    adminB.headers.set('host', '127.0.0.1:3100')
+    const a = renderToStaticMarkup(await BookingListWidget({ req: adminA } as Parameters<typeof BookingListWidget>[0]))
+    const b = renderToStaticMarkup(await BookingListWidget({ req: adminB } as Parameters<typeof BookingListWidget>[0]))
+    expect(a).toContain('Customer A')
+    expect(a).not.toContain('Customer B')
+    expect(b).toContain('Customer B')
+    expect(b).not.toContain('Customer A')
+  })
+})

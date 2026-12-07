@@ -1,3 +1,4 @@
+import { superAdminOnly } from '@/booking/tenantAccess'
 import type { GlobalConfig } from 'payload'
 
 import { link } from '@/fields/link'
@@ -7,6 +8,7 @@ export const Footer: GlobalConfig = {
   slug: 'footer',
   access: {
     read: () => true,
+    update: superAdminOnly,
   },
   fields: [
     {

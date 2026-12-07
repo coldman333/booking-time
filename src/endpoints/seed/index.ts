@@ -102,7 +102,7 @@ export const seed = async ({
     name: 'Demo Author',
     email: 'demo-author@example.com',
     password: 'password',
-    roles: ['admin' as const],
+    roles: [],
   }
 
   const [demoAuthor, image1Doc, image2Doc, image3Doc, imageHomeDoc] = await Promise.all([

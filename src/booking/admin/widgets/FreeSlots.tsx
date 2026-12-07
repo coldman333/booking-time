@@ -1,12 +1,16 @@
 import type { WidgetServerProps } from 'payload'
+import { getBookingTenant } from '@/booking/requestTenant'
 import { FreeSlotsView } from '@/booking/admin/views/FreeSlots'
 
 export default async function FreeSlotsWidget({ req }: WidgetServerProps) {
-  const { payload } = req
+  const tenant = await getBookingTenant(req)
+  if (!tenant?.staff) return null
 
-  // Fetch data server-side
-  const userCount = await payload.count({ collection: 'customers' })
-  const bookingCount = await payload.count({ collection: 'bookings' })
+  const scope = { req, overrideAccess: false, where: { tenant: { equals: tenant.tenantId } } }
+  const [userCount, bookingCount] = await Promise.all([
+    req.payload.count({ collection: 'customers', ...scope }),
+    req.payload.count({ collection: 'bookings', ...scope }),
+  ])
 
   return (
     <>

@@ -6,7 +6,8 @@ import { Schedules } from './collections/Schedules'
 import { Bookings } from './collections/Bookings'
 import { Customers } from './collections/Customers'
 import { AccessCodes } from './collections/AccessCodes'
-import { BookingSettings } from './globals/BookingSettings'
+import { BookingSettings } from './collections/BookingSettings'
+import { resourcesEndpoint } from './endpoints/resources'
 import { availableSlotsEndpoint } from './endpoints/availableSlots'
 import { createBookingEndpoint } from './endpoints/createBooking'
 import { requestAccessEndpoint } from './endpoints/requestAccess'
@@ -60,10 +61,12 @@ const buildPlugin =
         bookingsCollection as typeof Bookings,
         Customers,
         AccessCodes,
+        BookingSettings,
       ]
 
       config.endpoints = [
         ...incomingEndpoints,
+        resourcesEndpoint,
         availableSlotsEndpoint,
         createBookingEndpoint,
         requestAccessEndpoint,
@@ -76,8 +79,6 @@ const buildPlugin =
         ...incomingJobs,
         tasks: [...(incomingJobs.tasks ?? []), expirePendingBookingsTask],
       }
-
-      config.globals = [...(config.globals ?? []), BookingSettings]
 
       config.admin = {
         ...incomingAdmin,
@@ -93,10 +94,6 @@ const buildPlugin =
               Component: '/booking/admin/components/index#FreeSlotsView',
               path: '/free-slots',
               meta: { title: 'Free Slots' },
-            },
-            bookingSettings: {
-              path: '/booking-settings',
-              meta: { title: 'Booking Settings' },
             },
           },
         },

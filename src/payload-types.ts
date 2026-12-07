@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     categories: Category;
     users: User;
+    tenants: Tenant;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -81,6 +82,7 @@ export interface Config {
     bookings: Booking;
     customers: Customer;
     'access-codes': AccessCode;
+    'booking-settings': BookingSetting;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -99,6 +101,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    tenants: TenantsSelect<false> | TenantsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -108,6 +111,7 @@ export interface Config {
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     'access-codes': AccessCodesSelect<false> | AccessCodesSelect<true>;
+    'booking-settings': BookingSettingsSelect<false> | BookingSettingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -122,13 +126,11 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
-    'booking-settings': BookingSetting;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
-    'booking-settings': BookingSettingsSelect<false> | BookingSettingsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
@@ -437,7 +439,14 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
-  roles: ('admin' | 'super-admin')[];
+  roles?: 'super-admin'[] | null;
+  tenants?:
+    | {
+        tenant: number | Tenant;
+        roles: ('tenant-admin' | 'staff')[];
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -457,6 +466,20 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenants".
+ */
+export interface Tenant {
+  id: number;
+  name: string;
+  slug: string;
+  status: 'draft' | 'active' | 'suspended';
+  tier?: string | null;
+  maxResources: number;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -896,6 +919,7 @@ export interface Search {
  */
 export interface Resource {
   id: number;
+  tenant: number | Tenant;
   name: string;
   description?: string | null;
   active?: boolean | null;
@@ -908,6 +932,7 @@ export interface Resource {
  */
 export interface Schedule {
   id: number;
+  tenant: number | Tenant;
   resource: number | Resource;
   weeklyHours?:
     | {
@@ -960,6 +985,7 @@ export interface Schedule {
  */
 export interface Booking {
   id: number;
+  tenant: number | Tenant;
   resource: number | Resource;
   customer: number | Customer;
   startTime: string;
@@ -982,6 +1008,7 @@ export interface Booking {
  */
 export interface Customer {
   id: number;
+  tenant: number | Tenant;
   email: string;
   name?: string | null;
   phone?: string | null;
@@ -1008,10 +1035,32 @@ export interface Customer {
  */
 export interface AccessCode {
   id: number;
+  tenant: number | Tenant;
   email: string;
   codeHash: string;
   expiresAt: string;
   used?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-settings".
+ */
+export interface BookingSetting {
+  id: number;
+  tenant: number | Tenant;
+  pendingExpiration?: {
+    enabled?: boolean | null;
+    /**
+     * Hours of business time before pending booking expires
+     */
+    hours?: number | null;
+    respectBusinessHours?: boolean | null;
+  };
+  notifications?: {
+    enabled?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1157,10 +1206,6 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
         relationTo: 'redirects';
         value: number | Redirect;
       } | null)
@@ -1175,26 +1220,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'search';
         value: number | Search;
-      } | null)
-    | ({
-        relationTo: 'resources';
-        value: number | Resource;
-      } | null)
-    | ({
-        relationTo: 'schedules';
-        value: number | Schedule;
-      } | null)
-    | ({
-        relationTo: 'bookings';
-        value: number | Booking;
-      } | null)
-    | ({
-        relationTo: 'customers';
-        value: number | Customer;
-      } | null)
-    | ({
-        relationTo: 'access-codes';
-        value: number | AccessCode;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -1540,6 +1565,13 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   roles?: T;
+  tenants?:
+    | T
+    | {
+        tenant?: T;
+        roles?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1557,6 +1589,19 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenants_select".
+ */
+export interface TenantsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  status?: T;
+  tier?: T;
+  maxResources?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1755,6 +1800,7 @@ export interface SearchSelect<T extends boolean = true> {
  * via the `definition` "resources_select".
  */
 export interface ResourcesSelect<T extends boolean = true> {
+  tenant?: T;
   name?: T;
   description?: T;
   active?: T;
@@ -1766,6 +1812,7 @@ export interface ResourcesSelect<T extends boolean = true> {
  * via the `definition` "schedules_select".
  */
 export interface SchedulesSelect<T extends boolean = true> {
+  tenant?: T;
   resource?: T;
   weeklyHours?:
     | T
@@ -1798,6 +1845,7 @@ export interface SchedulesSelect<T extends boolean = true> {
  * via the `definition` "bookings_select".
  */
 export interface BookingsSelect<T extends boolean = true> {
+  tenant?: T;
   resource?: T;
   customer?: T;
   startTime?: T;
@@ -1813,6 +1861,7 @@ export interface BookingsSelect<T extends boolean = true> {
  * via the `definition` "customers_select".
  */
 export interface CustomersSelect<T extends boolean = true> {
+  tenant?: T;
   email?: T;
   name?: T;
   phone?: T;
@@ -1835,10 +1884,32 @@ export interface CustomersSelect<T extends boolean = true> {
  * via the `definition` "access-codes_select".
  */
 export interface AccessCodesSelect<T extends boolean = true> {
+  tenant?: T;
   email?: T;
   codeHash?: T;
   expiresAt?: T;
   used?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "booking-settings_select".
+ */
+export interface BookingSettingsSelect<T extends boolean = true> {
+  tenant?: T;
+  pendingExpiration?:
+    | T
+    | {
+        enabled?: T;
+        hours?: T;
+        respectBusinessHours?: T;
+      };
+  notifications?:
+    | T
+    | {
+        enabled?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1986,28 +2057,6 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "booking-settings".
- */
-export interface BookingSetting {
-  id: number;
-  tier: 'free' | 'pro' | 'enterprise';
-  /**
-   * Editable by super-admin only
-   */
-  maxResources: number;
-  pendingExpiration?: {
-    enabled?: boolean | null;
-    /**
-     * Hours of business time before pending booking expires
-     */
-    hours?: number | null;
-    respectBusinessHours?: boolean | null;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
 export interface PayloadJobsStat {
@@ -2065,24 +2114,6 @@ export interface FooterSelect<T extends boolean = true> {
               label?: T;
             };
         id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "booking-settings_select".
- */
-export interface BookingSettingsSelect<T extends boolean = true> {
-  tier?: T;
-  maxResources?: T;
-  pendingExpiration?:
-    | T
-    | {
-        enabled?: T;
-        hours?: T;
-        respectBusinessHours?: T;
       };
   updatedAt?: T;
   createdAt?: T;

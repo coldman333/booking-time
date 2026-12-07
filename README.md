@@ -47,6 +47,12 @@ pnpx create-payload-app my-project -t website
 
 That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
 
+### Booking tenants
+
+The first platform user created in a fresh database is the super-admin. From the Payload admin, create an active tenant, configure its active resource limit, and assign users a role for that organization. Select the organization before opening booking settings, slots, or the dashboard widgets.
+
+Set `BOOKING_BASE_DOMAIN` to the suffix used for tenant booking requests. With the example environment, a tenant with slug `salon` uses `salon.localhost:3000`. Point that hostname to the local application. The booking API resolves the tenant from the request host. Staff use the host in `NEXT_PUBLIC_SERVER_URL`, or the explicit `BOOKING_ADMIN_HOST`, and select their organization in the admin panel. The reverse proxy must preserve the original Host header.
+
 ## How it works
 
 The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:

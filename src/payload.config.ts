@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
@@ -9,12 +10,23 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
+import { Tenants } from './collections/Tenants'
+import { isSuperAdmin, superAdminOnly } from './booking/tenantAccess'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { bookingPlugin } from './booking'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+
+const tenantCollections = [
+  'resources',
+  'schedules',
+  'bookings',
+  'customers',
+  'access-codes',
+  'booking-settings',
+]
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -81,10 +93,57 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users],
+  collections: [Pages, Posts, Media, Categories, Users, Tenants],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
-  plugins: [...plugins, bookingPlugin()],
+  plugins: [
+    ...plugins,
+    bookingPlugin(),
+    multiTenantPlugin({
+      cleanupAfterTenantDelete: false,
+      userHasAccessToAllTenants: isSuperAdmin,
+      collections: {
+        resources: {},
+        schedules: {},
+        bookings: {},
+        customers: {},
+        'access-codes': {},
+        'booking-settings': { isGlobal: true },
+      },
+      tenantField: {
+        access: { update: () => false },
+        admin: { allowCreate: false, allowEdit: false },
+      },
+      tenantsArrayField: {
+        rowFields: [
+          {
+            name: 'roles',
+            type: 'select',
+            hasMany: true,
+            required: true,
+            defaultValue: ['staff'],
+            options: [
+              { label: 'Tenant administrator', value: 'tenant-admin' },
+              { label: 'Staff', value: 'staff' },
+            ],
+          },
+        ],
+      },
+    }),
+    (config) => {
+      for (const collection of config.collections ?? []) {
+        // Payload's shared lock collection is reserved for platform editors.
+        if (tenantCollections.includes(collection.slug) || ['users', 'tenants'].includes(collection.slug)) {
+          collection.lockDocuments = false
+        }
+        if (!tenantCollections.includes(collection.slug)) continue
+        for (const field of collection.fields) {
+          if (field.type === 'relationship' && field.name === 'tenant') field.required = true
+        }
+      }
+      return config
+    },
+  ],
   secret: process.env.PAYLOAD_SECRET,
   sharp,
   typescript: {
@@ -93,8 +152,7 @@ export default buildConfig({
   jobs: {
     access: {
       run: ({ req }: { req: PayloadRequest }): boolean => {
-        // Allow logged in users to execute this endpoint (default)
-        if (req.user) return true
+        if (isSuperAdmin(req.user)) return true
 
         const secret = process.env.CRON_SECRET
         if (!secret) return false
@@ -108,4 +166,17 @@ export default buildConfig({
     },
     tasks: [],
   },
+}).then((config) => {
+  const locks = config.collections.find(({ slug }) => slug === 'payload-locked-documents')
+  if (locks) {
+    locks.access = {
+      ...locks.access,
+      create: superAdminOnly,
+      delete: superAdminOnly,
+      // The admin dashboard queries locks for every signed-in user.
+      read: ({ req }) => isSuperAdmin(req.user) || { id: { exists: false } },
+      update: superAdminOnly,
+    }
+  }
+  return config
 })

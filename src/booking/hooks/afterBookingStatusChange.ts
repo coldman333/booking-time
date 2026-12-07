@@ -1,59 +1,62 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
+import type { Booking } from '@/payload-types'
+import { getRelationshipID } from '../tenantAccess'
 import { BOOKING_COLLECTION_SLUG, type BookingStatus } from '../types'
 
-interface BookingDoc {
-  id: string | number
-  status: BookingStatus
-  customer: string | number
-  startTime: string
+const statusLabels: Record<BookingStatus, string> = {
+  pending: 'Pending confirmation',
+  confirmed: 'Confirmed',
+  rejected: 'Rejected',
+  cancelled: 'Cancelled',
+  expired: 'Expired',
 }
 
-const formatStatus = (s: BookingStatus) => {
-  const map: Record<BookingStatus, string> = {
-    pending: 'Pending confirmation',
-    confirmed: 'Confirmed',
-    rejected: 'Rejected',
-    cancelled: 'Cancelled',
-    expired: 'Expired',
-  }
-  return map[s]
-}
-
-export const afterBookingStatusChange: CollectionAfterChangeHook = async ({
+export const afterBookingStatusChange: CollectionAfterChangeHook<Booking> = async ({
   doc,
   previousDoc,
   operation,
   req,
 }) => {
-  const booking = doc as unknown as BookingDoc
-  const prev = previousDoc as unknown as BookingDoc | undefined
+  if (operation === 'create' && doc.status === 'pending') return doc
+  if (operation === 'update' && previousDoc?.status === doc.status) return doc
 
-  if (operation === 'create' && booking.status === 'pending') {
-    return doc
-  }
-
-  if (operation === 'update' && prev?.status === booking.status) {
-    return doc
-  }
+  const tenantId = getRelationshipID(doc.tenant)
+  const customerId = getRelationshipID(doc.customer)
+  if (!tenantId || !customerId) return doc
 
   try {
-    const customer = await req.payload.findByID({
-      collection: 'customers',
-      id: booking.customer,
+    const scope = { tenant: { equals: tenantId } }
+    const { docs: [settings] } = await req.payload.find({
+      collection: 'booking-settings',
+      where: scope,
+      limit: 1,
       depth: 0,
+      select: { notifications: true },
+      req,
+      overrideAccess: true,
     })
+    if (settings?.notifications?.enabled === false) return doc
 
-    const email = (customer as { email?: string })?.email
-    if (!email) return doc
+    const { docs: [customer] } = await req.payload.find({
+      collection: 'customers',
+      where: { ...scope, id: { equals: customerId } },
+      limit: 1,
+      depth: 0,
+      select: { email: true },
+      req,
+      overrideAccess: true,
+    })
+    if (!customer?.email) return doc
 
+    const status = statusLabels[doc.status]
     await req.payload.sendEmail({
-      to: email,
-      subject: `Booking ${formatStatus(booking.status)}`,
-      html: `<p>Your booking on <strong>${booking.startTime}</strong> is now: <strong>${formatStatus(booking.status)}</strong>.</p>`,
+      to: customer.email,
+      subject: `Booking ${status}`,
+      html: `<p>Your booking on <strong>${doc.startTime}</strong> is now: <strong>${status}</strong>.</p>`,
     })
   } catch (err) {
-    req.payload.logger.error({ err, bookingId: booking.id }, 'Failed to send booking status email')
+    req.payload.logger.error({ err, bookingId: doc.id, tenantId }, 'Failed to send booking status email')
   }
 
   return doc

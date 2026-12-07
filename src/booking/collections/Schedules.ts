@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { enforceTenant, tenantAccess, tenantCreate } from '../tenantAccess'
+
 import { SCHEDULE_COLLECTION_SLUG, type WeekDay } from '../types'
 
 const weekDays: { label: string; value: string }[] = [
@@ -20,11 +22,12 @@ export const Schedules: CollectionConfig = {
     group: 'Booking',
   },
   access: {
-    read: () => true,
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    read: tenantAccess(),
+    create: tenantCreate('tenant-admin'),
+    update: tenantAccess('tenant-admin'),
+    delete: tenantAccess('tenant-admin'),
   },
+  hooks: { beforeChange: [enforceTenant('tenant-admin', ['resource'])] },
   fields: [
     {
       name: 'resource',

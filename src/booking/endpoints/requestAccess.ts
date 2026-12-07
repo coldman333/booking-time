@@ -1,5 +1,6 @@
 import type { Endpoint } from 'payload'
 
+import { getPublicBookingTenant } from '../requestTenant'
 import { generateAccessCode, hashAccessCode } from '../utils/tokens'
 
 const CODE_TTL_MINUTES = 10
@@ -8,8 +9,11 @@ export const requestAccessEndpoint: Endpoint = {
   path: '/booking/request-access',
   method: 'post',
   handler: async (req) => {
+    const tenant = await getPublicBookingTenant(req)
+    if (!tenant) return Response.json({ error: 'tenant not found' }, { status: 404 })
+
     const body = (await req.json?.()) as { email?: string } | null
-    const email = body?.email?.toLowerCase().trim()
+    const email = typeof body?.email === 'string' ? body.email.toLowerCase().trim() : ''
     if (!email) {
       return Response.json({ error: 'email required' }, { status: 400 })
     }
@@ -20,7 +24,8 @@ export const requestAccessEndpoint: Endpoint = {
 
     await req.payload.create({
       collection: 'access-codes',
-      data: { email, codeHash, expiresAt: expiresAt.toISOString(), used: false },
+      overrideAccess: true,
+      data: { tenant: tenant.tenantId, email, codeHash, expiresAt: expiresAt.toISOString(), used: false },
     })
 
     try {

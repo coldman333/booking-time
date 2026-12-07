@@ -29,7 +29,7 @@ export const useAvailableSlots = (apiBase: string): UseAvailableSlotsResult => {
   const [lastQuery, setLastQuery] = useState<{ resourceId: string; date: string } | null>(null)
 
   useEffect(() => {
-    fetch(`${apiBase}/resources`)
+    fetch(`${apiBase}/booking/resources`)
       .then((r) => r.json())
       .then((data) => setResources(data.docs ?? []))
       .catch((e) => setError(String(e)))

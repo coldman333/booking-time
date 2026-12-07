@@ -1,20 +1,23 @@
 import type { CollectionConfig } from 'payload'
 
+import { enforceTenant } from '../tenantAccess'
+
 import { ACCESS_CODE_COLLECTION_SLUG } from '../types'
 
 export const AccessCodes: CollectionConfig = {
   slug: ACCESS_CODE_COLLECTION_SLUG,
   admin: {
-    hidden: ({ user }) => !user,
+    hidden: true,
     defaultColumns: ['email', 'expiresAt', 'used'],
     group: 'Booking',
   },
   access: {
-    read: ({ req }) => Boolean(req.user),
+    read: () => false,
     create: () => false,
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    update: () => false,
+    delete: () => false,
   },
+  hooks: { beforeChange: [enforceTenant()] },
   fields: [
     { name: 'email', type: 'email', required: true, index: true },
     { name: 'codeHash', type: 'text', required: true },

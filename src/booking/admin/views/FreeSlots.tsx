@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useConfig, toast } from '@payloadcms/ui'
-import { formatAdminURL } from 'payload/shared'
+import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
 
 interface Resource {
   id: string | number
@@ -23,11 +23,17 @@ interface Availability {
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 export const FreeSlotsView = () => {
+  const { selectedTenantID } = useTenantSelection()
+  if (!selectedTenantID) return <p>Select an organization to view its available slots.</p>
+  return <TenantFreeSlots key={selectedTenantID} />
+}
+
+const TenantFreeSlots = () => {
   const { config } = useConfig()
   const [resources, setResources] = useState<Resource[]>([])
   const [resourceId, setResourceId] = useState<string>('')
   const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10))
-  const apiBase = `${config.serverURL || ''}${config.routes.api}`
+  const apiBase = `${config.routes.api}`
   const query = resourceId && date
     ? `${apiBase}/booking/available-slots?resource=${resourceId}&date=${date}`
     : null
@@ -45,7 +51,7 @@ export const FreeSlotsView = () => {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    fetch(`${apiBase}/resources`)
+    fetch(`${apiBase}/booking/resources`)
       .then((r) => r.json())
       .then((data) => {
         setResources(data.docs ?? [])
@@ -93,42 +99,6 @@ export const FreeSlotsView = () => {
     setError(null)
     try {
       const email = customerEmail.trim().toLowerCase()
-      const findRes = await fetch(
-        `${apiBase}/customers?where[email][equals]=${encodeURIComponent(email)}&limit=1`,
-        { credentials: 'include' },
-      )
-      if (!findRes.ok) {
-        setError(`Customer lookup failed: ${findRes.status}`)
-        return
-      }
-      const findData = await findRes.json()
-      let customerId: string | number | undefined = findData.docs?.[0]?.id
-
-      if (!customerId) {
-        const createRes = await fetch(`${apiBase}/customers`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            email,
-            name: customerName.trim() || undefined,
-            phone: customerPhone.trim() || undefined,
-          }),
-        })
-        if (!createRes.ok) {
-          console.log(await createRes.text())
-          setError(`Customer create failed: ${createRes.status}`)
-          return
-        }
-        const created = await createRes.json()
-        customerId = created.doc?.id ?? created.id
-      }
-
-      if (!customerId) {
-        setError('Customer ID missing after upsert')
-        return
-      }
-
       const res = await fetch(`${apiBase}/booking`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -136,15 +106,14 @@ export const FreeSlotsView = () => {
         body: JSON.stringify({
           resource: parseInt(resourceId) as number,
           startTime: bookingSlot.start,
-          // endTime: bookingSlot.end,
           customer: {
-            email: customerEmail.trim() || undefined,
+            email,
+            name: customerName.trim() || undefined,
+            phone: customerPhone.trim() || undefined,
           },
-          status: 'confirmed',
         }),
       })
       if (!res.ok) {
-        console.log(await res.text())
         const msg = `Booking failed: ${res.status}`
         setError(msg)
         toast.error(msg)
@@ -288,5 +257,3 @@ export const FreeSlotsView = () => {
     </div>
   )
 }
-
-export const _link = formatAdminURL
