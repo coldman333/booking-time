@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
-import { superAdminOnly } from '@/booking/tenantAccess'
+import { superAdminOnly } from '@/access/tenantAccess'
 import { slugField } from 'payload'
 
 export const Categories: CollectionConfig = {

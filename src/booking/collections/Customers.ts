@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { enforceTenant, tenantAccess, tenantCreate } from '../tenantAccess'
+import { enforceTenant, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 
 import { CUSTOMER_COLLECTION_SLUG } from '../types'
 

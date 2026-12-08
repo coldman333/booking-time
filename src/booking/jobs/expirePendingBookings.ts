@@ -2,7 +2,7 @@ import { sql } from '@payloadcms/db-postgres'
 import type { TaskConfig } from 'payload'
 
 import { withBookingTenantTransaction } from '../requestTenant'
-import { requireTransaction } from '../tenantAccess'
+import { requireTransaction } from '@/access/tenantAccess'
 import { defaultPendingExpiration } from '../utils/defaults'
 
 export const expirePendingBookingsTask: TaskConfig<'expirePendingBookings'> = {

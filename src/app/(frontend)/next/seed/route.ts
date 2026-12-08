@@ -1,4 +1,4 @@
-import { isSuperAdmin } from '@/booking/tenantAccess'
+import { isSuperAdmin } from '@/access/tenantAccess'
 import { createLocalReq, getPayload } from 'payload'
 import { seed } from '@/endpoints/seed'
 import config from '@payload-config'

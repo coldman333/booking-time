@@ -1,9 +1,9 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type CollectionConfig } from 'payload'
 
-import { getBookingBaseDomain, isHostname, isReservedHost, isServiceHost, normalizeHostname } from '@/booking/hosts'
+import { getBookingBaseDomain, isHostname, isReservedHost, isServiceHost, normalizeHostname } from '@/site/hosts'
 import { BOOKING_SETTINGS_COLLECTION_SLUG } from '@/booking/types'
-import { getActiveTenantIDs, isSuperAdmin, requireTransaction, superAdminOnly } from '@/booking/tenantAccess'
+import { getActiveTenantIDs, isSuperAdmin, requireTransaction, superAdminOnly } from '@/access/tenantAccess'
 
 export const Tenants: CollectionConfig = {
   slug: 'tenants',

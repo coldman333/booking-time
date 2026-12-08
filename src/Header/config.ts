@@ -1,4 +1,4 @@
-import { superAdminOnly } from '@/booking/tenantAccess'
+import { superAdminOnly } from '@/access/tenantAccess'
 import type { GlobalConfig } from 'payload'
 
 import { link } from '@/fields/link'

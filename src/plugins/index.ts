@@ -1,4 +1,4 @@
-import { superAdminOnly } from '@/booking/tenantAccess'
+import { superAdminOnly } from '@/access/tenantAccess'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'

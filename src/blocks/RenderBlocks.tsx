@@ -1,6 +1,7 @@
 import React, { Fragment } from 'react'
 
 import type { Page } from '@/payload-types'
+import type { TenantLanguage } from '@/site/sitePaths'
 
 import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
@@ -15,13 +16,13 @@ const blockComponents = {
   cta: CallToActionBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
-  booking: BookingBlock,
 }
 
 export const RenderBlocks: React.FC<{
   blocks: Page['layout'][0][]
+  language?: TenantLanguage
 }> = (props) => {
-  const { blocks } = props
+  const { blocks, language } = props
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
@@ -30,6 +31,10 @@ export const RenderBlocks: React.FC<{
       <Fragment>
         {blocks.map((block, index) => {
           const { blockType } = block
+
+          if (blockType === 'booking') {
+            return <div key={index}><BookingBlock {...block} language={language} /></div>
+          }
 
           if (blockType && blockType in blockComponents) {
 

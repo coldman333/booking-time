@@ -1,3 +1,4 @@
+import { platformContent } from '@/access/siteAccess'
 import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest, File } from 'payload'
 
 import { contactForm as contactFormData } from './contact-form'
@@ -60,13 +61,13 @@ export const seed = async ({
   )
 
   await Promise.all(
-    collections.map((collection) => payload.db.deleteMany({ collection, req, where: {} })),
+    collections.map((collection) => payload.db.deleteMany({ collection, req, where: ['pages', 'media'].includes(collection) ? platformContent : {} })),
   )
 
   await Promise.all(
     collections
       .filter((collection) => Boolean(payload.collections[collection].config.versions))
-      .map((collection) => payload.db.deleteVersions({ collection, req, where: {} })),
+      .map((collection) => payload.db.deleteVersions({ collection, req, where: collection === 'pages' ? { 'version.tenant': { exists: false } } : {} })),
   )
 
   payload.logger.info(`— Seeding demo author and user...`)

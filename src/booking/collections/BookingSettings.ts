@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { enforceTenant, tenantAccess } from '../tenantAccess'
+import { enforceTenant, tenantAccess } from '@/access/tenantAccess'
 import { BOOKING_SETTINGS_COLLECTION_SLUG } from '../types'
 import { defaultPendingExpiration } from '../utils/defaults'
 

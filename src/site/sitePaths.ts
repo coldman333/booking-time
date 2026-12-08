@@ -1,0 +1,20 @@
+export const tenantSitePrefix = 'tenant-sites'
+export const tenantRouteHeader = 'x-booking-site-route'
+export const tenantLanguageHeader = 'x-booking-site-language'
+export const defaultTenantLanguage = 'uk'
+export const tenantPreviewPath = '/tenant-preview'
+export const tenantSitemapPath = '/tenant-sitemap.xml'
+export type TenantLanguage = 'uk' | 'en'
+
+export function isTenantLanguage(value?: unknown): value is TenantLanguage {
+  return value === 'uk' || value === 'en'
+}
+
+export function isReservedSiteSegment(segment: string): boolean {
+  return ['api', 'auth', 'login', 'admin', tenantSitePrefix, tenantPreviewPath.slice(1)].includes(segment.toLowerCase())
+}
+
+export function tenantPagePath(language: TenantLanguage, slug: string): string {
+  const prefix = language === defaultTenantLanguage ? '' : `/${language}`
+  return `${prefix}${slug === 'home' ? '' : `/${slug}`}` || '/'
+}

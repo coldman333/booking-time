@@ -1,4 +1,4 @@
-import { isSuperAdmin } from '@/booking/tenantAccess'
+import { isSuperAdmin } from '@/access/tenantAccess'
 import type { PayloadRequest } from 'payload'
 import { getPayload } from 'payload'
 

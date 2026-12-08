@@ -59,6 +59,14 @@ A platform super-admin can save one custom hostname on a tenant. Confirm ownersh
 
 The admin host serves `/admin` and Payload's API. On tenant hosts, `/api` is limited to the registered public booking endpoints and methods. `/auth` and `/login` are reserved for the future sign-in flow and currently return 404. `BOOKING_AUTH_HOST` reserves a separate callback host if configured.
 
+### Organization landing pages
+
+Tenant administrators manage **Pages** and **Media** and select their organization in the **Tenant** field. Create a page with slug `home` for each language (`uk` and `en`), add Hero, Content, CTA, Media or Booking blocks, and publish each language independently. Ukrainian pages open at `/`, English pages at `/en`. Only published translations appear in the language switcher. The booking calendar is shared between both versions.
+
+Brand, contact details and SEO belong to each page. Media is stored in `.site-media` and served through tenant-scoped access checks. Include this directory in persistent storage and backups. Before starting the updated application, apply the migrations and move existing CMS uploads from `public/media` to `.site-media`, keeping their filenames.
+
+The Preview action creates a five-minute link scoped to the organization, page and language. Public pages render per request. `/sitemap.xml` lists the organization's published pages using its verified custom domain, or its configured platform subdomain.
+
 ## How it works
 
 The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:

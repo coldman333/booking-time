@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
+import type { TenantLanguage } from '@/site/sitePaths'
 
 interface DatePickerSelectorProps {
   date: string;
+  language?: TenantLanguage
   onPickDate: (d: string) => void;
 }
 
-export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, onPickDate }) => {
+export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, language = 'uk', onPickDate }) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
   const formatDate = (isoString: string) => {
     const dateObj = new Date(isoString);
-    return `${dateObj.getDate()} ${dateObj.toLocaleString('uk-UA', { month: 'long' }).replace(/_/g, '')}`;
+    return dateObj.toLocaleDateString(language, { day: 'numeric', month: 'long', timeZone: 'UTC' })
   };
 
   const today = new Date().toISOString().slice(0, 10);

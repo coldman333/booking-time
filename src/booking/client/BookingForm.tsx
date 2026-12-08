@@ -1,9 +1,12 @@
 'use client'
 
 import React from 'react'
+import type { TenantLanguage } from '@/site/sitePaths'
+import { bookingMessages, formatBookingTime } from './bookingMessages'
 
 interface BookingFormProps {
   selected: { start: string; end: string }
+  language?: TenantLanguage
   email: string
   name: string
   phone: string
@@ -15,11 +18,9 @@ interface BookingFormProps {
   error: string | null
 }
 
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
 export const BookingForm = ({
   selected,
+  language,
   email,
   name,
   phone,
@@ -30,18 +31,19 @@ export const BookingForm = ({
   submitting,
   error,
 }: BookingFormProps) => {
+  const messages = bookingMessages[language ?? 'uk']
   return (
     <div className="p-6 border border-gray-200 rounded-lg bg-white shadow-sm max-w-md w-full">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <h3 className="text-lg font-semibold text-gray-800">
-          Забронювати {formatTime(selected.start)}
+          {messages.reserve} {formatBookingTime(selected.start, language)}
         </h3>
 
         <div className="flex flex-col gap-1">
           <input
             type="email"
             required
-            placeholder="Емейл"
+            placeholder={messages.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
@@ -50,7 +52,7 @@ export const BookingForm = ({
 
         <div className="flex flex-col gap-1">
           <input
-            placeholder="Імʼя"
+            placeholder={messages.name}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
@@ -59,7 +61,7 @@ export const BookingForm = ({
 
         <div className="flex flex-col gap-1">
           <input
-            placeholder="Телефон"
+            placeholder={messages.phone}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
@@ -75,7 +77,7 @@ export const BookingForm = ({
           disabled={submitting}
           className="w-full py-2 px-4 bg-primary text-white font-medium rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
         >
-          {submitting ? 'Submitting…' : ' Відправити'}
+          {submitting ? messages.submitting : messages.submit}
         </button>
       </form>
     </div>

@@ -176,6 +176,8 @@ export interface UserAuthOperations {
  */
 export interface Page {
   id: number;
+  tenant?: (number | null) | Tenant;
+  language?: ('uk' | 'en') | null;
   title: string;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
@@ -221,6 +223,16 @@ export interface Page {
     media?: (number | null) | Media;
   };
   layout: (CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock | BookingBlock)[];
+  brand?: {
+    name?: string | null;
+    logo?: (number | null) | Media;
+    primaryColor?: string | null;
+  };
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+  };
   meta?: {
     title?: string | null;
     /**
@@ -238,6 +250,28 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenants".
+ */
+export interface Tenant {
+  id: number;
+  name: string;
+  slug: string;
+  /**
+   * Enter a hostname without a protocol, port or path.
+   */
+  customDomain?: string | null;
+  /**
+   * Save the domain first. Set it to Verified after confirming ownership and HTTPS.
+   */
+  customDomainStatus?: ('pending' | 'verified') | null;
+  status: 'draft' | 'active' | 'suspended';
+  tier?: string | null;
+  maxResources: number;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -295,6 +329,7 @@ export interface Post {
  */
 export interface Media {
   id: number;
+  tenant?: (number | null) | Tenant;
   alt?: string | null;
   caption?: {
     root: {
@@ -466,28 +501,6 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tenants".
- */
-export interface Tenant {
-  id: number;
-  name: string;
-  slug: string;
-  /**
-   * Enter a hostname without a protocol, port or path.
-   */
-  customDomain?: string | null;
-  /**
-   * Save the domain first. Set it to Verified after confirming ownership and HTTPS.
-   */
-  customDomainStatus?: ('pending' | 'verified') | null;
-  status: 'draft' | 'active' | 'suspended';
-  tier?: string | null;
-  maxResources: number;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1198,16 +1211,8 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
         relationTo: 'posts';
         value: number | Post;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
       } | null)
     | ({
         relationTo: 'categories';
@@ -1280,6 +1285,8 @@ export interface PayloadMigration {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  tenant?: T;
+  language?: T;
   title?: T;
   hero?:
     | T
@@ -1312,6 +1319,20 @@ export interface PagesSelect<T extends boolean = true> {
         archive?: T | ArchiveBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
         booking?: T | BookingBlockSelect<T>;
+      };
+  brand?:
+    | T
+    | {
+        name?: T;
+        logo?: T;
+        primaryColor?: T;
+      };
+  contact?:
+    | T
+    | {
+        email?: T;
+        phone?: T;
+        address?: T;
       };
   meta?:
     | T
@@ -1457,6 +1478,7 @@ export interface PostsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  tenant?: T;
   alt?: T;
   caption?: T;
   folder?: T;

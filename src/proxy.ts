@@ -2,13 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import payloadConfig from '@payload-config'
 
-import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/booking/hosts'
+import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/site/hosts'
 import { publicBookingEndpoints } from '@/booking'
-import { resolvePublicTenant } from '@/booking/requestTenant'
+import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage,
-  tenantLanguageHeader, tenantRouteHeader, tenantSitePrefix,
-} from '@/booking/sitePaths'
+  tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
+} from '@/site/sitePaths'
 
 const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions'])
 
@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
   requestHeaders.delete(tenantLanguageHeader)
   const next = () => NextResponse.next({ request: { headers: requestHeaders } })
 
-  if (first === tenantSitePrefix || first === 'auth' || first === 'login') return notFound()
+  if (first === tenantSitePrefix || pathname === tenantSitemapPath || first === 'auth' || first === 'login') return notFound()
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
   if (first === 'api') {
@@ -51,11 +51,18 @@ export async function proxy(request: NextRequest) {
     const publicBooking = !isServiceHost(host) && publicBookingEndpoints.some(
       (endpoint) => pathname === `/api${endpoint.path}` && method === endpoint.method.toUpperCase(),
     )
-    return publicBooking ? next() : notFound()
+    const tenantMedia = !isServiceHost(host) && (method === 'GET' || method === 'HEAD') &&
+      segments.length === 4 && segments[1] === 'media' && segments[2] === 'file'
+    return publicBooking || tenantMedia ? next() : notFound()
   }
   if (isTenantLanguage(first) && segments[1] && isReservedSiteSegment(segments[1])) return notFound()
   if (platform) return next()
   if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()
+  if (pathname === tenantPreviewPath && method === 'GET') return next()
+  if (pathname === '/sitemap.xml') {
+    requestHeaders.set(tenantRouteHeader, 'sitemap')
+    return next()
+  }
 
   const [languageOrSlug, localizedSlug] = segments
   const lang = isTenantLanguage(languageOrSlug) ? languageOrSlug : defaultTenantLanguage

@@ -1,40 +1,161 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
-import { cache } from 'react'
+import { cache, type CSSProperties } from 'react'
 import config from '@payload-config'
 
-import { resolvePublicTenant } from '@/booking/requestTenant'
-import { isTenantLanguage } from '@/booking/sitePaths'
+import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { isTenantLanguage, tenantPagePath, type TenantLanguage } from '@/site/sitePaths'
+import { tenantPreviewCookie, verifyTenantPreview } from '@/site/tenantPreview'
+import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
+import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { Media } from '@/components/Media'
+import { RenderHero } from '@/heros/RenderHero'
 
 type Props = { params: Promise<{ tenant: string; lang: string; slug: string }> }
 
-const getTenantFromHost = cache(async () => {
+const getSitePage = cache(async (tenantSlug: string, language: string, slug: string) => {
+  if (!isTenantLanguage(language)) notFound()
+
   const payload = await getPayload({ config })
-  return resolvePublicTenant({ headers: await headers(), payload })
+  const requestHeaders = await headers()
+  const tenant = await resolvePublicTenant({ headers: requestHeaders, payload })
+  if (!tenant || tenant.slug !== tenantSlug) notFound()
+  const origin = getTenantSiteOrigin(tenant)
+  if (!origin) notFound()
+
+  const token = (await cookies()).get(tenantPreviewCookie)?.value
+  const claims = token && await verifyTenantPreview(token, tenant.id, payload.secret)
+  const preview = claims && claims.language === language && claims.slug === slug ? claims : null
+  const scope = { tenant: { equals: tenant.id }, slug: { equals: slug } }
+  const published = { _status: { equals: 'published' } }
+  const req = { headers: new Headers(requestHeaders) }
+
+  const { docs: [page] } = await payload.find({
+    collection: 'pages',
+    depth: 2,
+    limit: 1,
+    draft: Boolean(preview),
+    overrideAccess: false,
+    context: preview ? { tenantPreviewPage: preview.pageId } : undefined,
+    req,
+    where: {
+      ...scope,
+      language: { equals: language },
+      ...(preview ? { id: { equals: preview.pageId } } : published),
+    },
+  })
+  if (!page) notFound()
+
+  const { docs: translations } = await payload.find({
+    collection: 'pages',
+    depth: 0,
+    limit: 2,
+    draft: false,
+    overrideAccess: false,
+    req,
+    select: { language: true },
+    where: { ...scope, ...published },
+  })
+
+  return { page, tenant, origin, preview: Boolean(preview), translations }
 })
 
-async function getSiteTenant({ params }: Props) {
-  const { tenant, lang, slug } = await params
-  if (!isTenantLanguage(lang) || slug !== 'home') notFound()
+const languageNames: Record<TenantLanguage, string> = { uk: 'Українська', en: 'English' }
 
-  const organization = await getTenantFromHost()
-  if (!organization || organization.slug !== tenant) notFound()
-  return organization
+async function resolvePage({ params }: Props) {
+  const { tenant, lang, slug } = await params
+  return getSitePage(tenant, lang, slug)
 }
 
 export default async function TenantPage(props: Props) {
-  const tenant = await getSiteTenant(props)
+  const { page, tenant, preview, translations } = await resolvePage(props)
+  const { brand, contact, hero, layout, language, slug, title } = page
+  const brandName = brand?.name || tenant.name
+  const logo = typeof brand?.logo === 'object' ? brand.logo : null
+  const css = brand?.primaryColor ? { '--primary': brand.primaryColor } as CSSProperties : undefined
 
   return (
-    <main className="container py-20">
-      <h1>{tenant.name}</h1>
-    </main>
+    <div style={css}>
+      <header className="relative z-10 border-b border-border bg-background">
+        <div className="container flex flex-wrap items-center justify-between gap-4 py-4">
+          <a href={tenantPagePath(language ?? 'uk', 'home')} className="flex items-center gap-3 font-semibold">
+            {logo?.url && <Media resource={logo} alt="" imgClassName="h-8 w-auto" />}
+            <span>{brandName}</span>
+          </a>
+          {translations.length > 1 && (
+            <nav aria-label={language === 'uk' ? 'Мова' : 'Language'} className="flex gap-3 text-sm">
+              {translations.map(({ language: translated }) => (
+                <a
+                  key={translated}
+                  href={tenantPagePath(translated ?? 'uk', slug)}
+                  hrefLang={translated ?? undefined}
+                  lang={translated ?? undefined}
+                  aria-current={translated === language ? 'page' : undefined}
+                  className={translated === language ? 'font-semibold' : 'underline'}
+                >
+                  {isTenantLanguage(translated) ? languageNames[translated] : translated}
+                </a>
+              ))}
+            </nav>
+          )}
+        </div>
+      </header>
+      {preview && (
+        <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
+          {language === 'uk' ? 'Попередній перегляд' : 'Draft preview'}
+        </p>
+      )}
+      <main>
+        {hero?.type && hero.type !== 'none' ? (
+          <RenderHero {...hero} tenantSite />
+        ) : (
+          <h1 className="container py-12 text-4xl font-bold">{title}</h1>
+        )}
+        <RenderBlocks blocks={layout ?? []} language={language ?? undefined} />
+      </main>
+      {(contact?.email || contact?.phone || contact?.address) && (
+        <footer className="mt-12 border-t border-border">
+          <address className="container flex flex-wrap gap-x-6 gap-y-2 py-6 text-sm not-italic">
+            {contact.address && <span>{contact.address}</span>}
+            {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+            {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
+          </address>
+        </footer>
+      )}
+    </div>
   )
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const tenant = await getSiteTenant(props)
-  return { title: tenant.name, openGraph: null, twitter: null }
+  const { page, tenant, origin, preview, translations } = await resolvePage(props)
+  const title = page.meta?.title || page.title
+  if (preview) {
+    return { title, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: null, twitter: null }
+  }
+
+  const url = new URL(tenantPagePath(page.language ?? 'uk', page.slug), origin)
+  const description = page.meta?.description || undefined
+  const image = typeof page.meta?.image === 'object' && page.meta.image?.url
+  return {
+    title,
+    description,
+    metadataBase: origin,
+    alternates: {
+      canonical: url,
+      languages: Object.fromEntries(translations.map(({ language }) => [
+        language, new URL(tenantPagePath(language ?? 'uk', page.slug), origin),
+      ])),
+    },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: page.brand?.name || tenant.name,
+      locale: page.language === 'uk' ? 'uk_UA' : 'en',
+      ...(image ? { images: [new URL(image, origin)] } : {}),
+    },
+    twitter: null,
+  }
 }

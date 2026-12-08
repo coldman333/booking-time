@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 
-import { getRelationshipID, isSuperAdmin, requireTransaction, superAdminOnly } from '@/booking/tenantAccess'
+import { getRelationshipID, isSuperAdmin, requireTransaction, superAdminOnly } from '@/access/tenantAccess'
 
 const platformOnly: FieldAccess = ({ req }) => isSuperAdmin(req.user)
 

@@ -3,16 +3,17 @@ import { Suspense, useEffect, useState } from 'react'
 import { ResourceSelector } from './ResourceSelector'
 import { DatePickerSelector } from './DatePickerSelector'
 import { BookingForm } from './BookingForm'
-
+import type { TenantLanguage } from '@/site/sitePaths'
+import { bookingMessages, formatBookingTime } from './bookingMessages'
 import { useAvailableSlots } from './hooks/useAvailableSlots'
-
-const formatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 export interface BookingWidgetProps {
   apiBase: string
+  language?: TenantLanguage
 }
 
-export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
+export const BookingWidget = ({ apiBase, language }: BookingWidgetProps) => {
+  const messages = bookingMessages[language ?? 'en']
   const { resources, slots, loading, loadSlots, reload } = useAvailableSlots(apiBase)
   const [error, setError] = useState<string | null>(null)
   const [selectedResourceId, setResourceId] = useState('')
@@ -58,13 +59,15 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
         }),
       })
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        setError(data.error ?? `HTTP ${res.status}`)
+        const data = language === 'uk' ? {} : await res.json().catch(() => ({}))
+        setError(data.error ?? messages.bookingError)
         return
       }
       setSubmitted(true)
       setSelected(null)
       reload()
+    } catch {
+      setError(messages.bookingError)
     } finally {
       setSubmitting(false)
     }
@@ -73,7 +76,7 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
   return (
     <div className="max-w-2xl mx-auto p-6 bg-white border border-gray-200 rounded-xl shadow-lg">
       <div className="flex flex-wrap justify-center items-center gap-4 mb-8">
-        <Suspense fallback={<p className="text-gray-500 animate-pulse text-center py-4">Loading resources…</p>}>
+        <Suspense fallback={<p className="text-gray-500 animate-pulse text-center py-4">{messages.loadingResources}</p>}>
           {resources.length > 0 && (
             <ResourceSelector
               resources={resources}
@@ -84,12 +87,13 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
         </Suspense>
         <DatePickerSelector
           date={date}
+          language={language}
           onPickDate={onPickDate}
         />
       </div>
 
       {loading ? (
-        <p className="text-gray-500 animate-pulse text-center py-4">Loading slots…</p>
+        <p className="text-gray-500 animate-pulse text-center py-4">{messages.loadingSlots}</p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-6">
           {slots.map((s) => (
@@ -102,10 +106,10 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
                   : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
               }`}
             >
-              {formatTime(s.start)}
+              {formatBookingTime(s.start, language)}
             </button>
           ))}
-          {slots.length === 0 && <p className="text-gray-500 text-center py-8 italic col-span-full">No slots for this day.</p>}
+          {slots.length === 0 && <p className="text-gray-500 text-center py-8 italic col-span-full">{messages.noSlots}</p>}
         </div>
       )}
 
@@ -113,6 +117,7 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
         <div className="mt-8 flex justify-center">
           <BookingForm
             selected={selected}
+            language={language}
             email={email}
             name={name}
             phone={phone}
@@ -128,7 +133,7 @@ export const BookingWidget = ({ apiBase }: BookingWidgetProps) => {
 
       {submitted && (
         <div className="p-4 mt-6 bg-green-50 text-green-700 border border-green-200 rounded-md text-center font-medium">
-          Request received. You will get a confirmation email.
+          {messages.received}
         </div>
       )}
     </div>

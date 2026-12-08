@@ -1,3 +1,4 @@
+import { platformContent } from '@/access/siteAccess'
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
@@ -19,6 +20,7 @@ const getPagesSitemap = unstable_cache(
       limit: 1000,
       pagination: false,
       where: {
+      ...platformContent,
         _status: {
           equals: 'published',
         },

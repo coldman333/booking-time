@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type CollectionConfig, type CollectionBeforeChangeHook } from 'payload'
 
-import { enforceTenant, getRelationshipID, requireTransaction, tenantAccess, tenantCreate } from '../tenantAccess'
+import { enforceTenant, getRelationshipID, requireTransaction, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 import { RESOURCE_COLLECTION_SLUG } from '../types'
 
 const enforceResourceLimit: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {

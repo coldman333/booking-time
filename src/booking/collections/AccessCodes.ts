@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { enforceTenant } from '../tenantAccess'
+import { enforceTenant } from '@/access/tenantAccess'
 
 import { ACCESS_CODE_COLLECTION_SLUG } from '../types'
 

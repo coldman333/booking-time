@@ -3,43 +3,11 @@ import { sql } from '@payloadcms/db-postgres'
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 import type { Payload, PayloadRequest } from 'payload'
 
-import { getAdminHost, getBookingBaseDomain, isServiceHost, normalizeHost } from './hosts'
-import { findActiveTenant, getTenantIDs, isSuperAdmin, requireTransaction } from './tenantAccess'
+import { getAdminHost, normalizeHost } from '@/site/hosts'
+import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { getTenantIDs, isSuperAdmin, requireTransaction } from '@/access/tenantAccess'
 
 type BookingTenantRequest = Pick<PayloadRequest, 'headers' | 'payload' | 'user'>
-
-export async function resolvePublicTenant(
-  req: Pick<BookingTenantRequest, 'headers' | 'payload'>,
-): Promise<{ id: number; name: string; slug: string } | null> {
-  const host = normalizeHost(req.headers.get('host'))
-  if (!host || isServiceHost(host)) return null
-
-  const base = getBookingBaseDomain()
-  if (base && host.endsWith(`.${base}`)) {
-    const slug = host.slice(0, -(base.length + 1))
-    if (slug.includes('.')) return null
-
-    const tenant = await findActiveTenant(req, slug)
-    return tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug } : null
-  }
-
-  if (host === base) return null
-
-  const { docs: [tenant] } = await req.payload.find({
-    collection: 'tenants',
-    where: {
-      customDomain: { equals: host },
-      customDomainStatus: { equals: 'verified' },
-      status: { equals: 'active' },
-    },
-    depth: 0,
-    limit: 1,
-    select: { name: true, slug: true },
-    overrideAccess: true,
-  })
-  return tenant ? { id: tenant.id, name: tenant.name, slug: tenant.slug } : null
-}
-
 export const getPublicBookingTenant = async (
   req: BookingTenantRequest,
 ): Promise<{ tenantId: number; staff: false } | null> => {

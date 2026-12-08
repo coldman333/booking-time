@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { enforceTenant, tenantAccess, tenantCreate } from '../tenantAccess'
+import { enforceTenant, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 
 import { BOOKING_COLLECTION_SLUG, type BookingStatus, type CreatedBy } from '../types'
 

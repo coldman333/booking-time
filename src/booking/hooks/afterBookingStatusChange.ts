@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
 import type { Booking } from '@/payload-types'
-import { getRelationshipID } from '../tenantAccess'
+import { getRelationshipID } from '@/access/tenantAccess'
 import { BOOKING_COLLECTION_SLUG, type BookingStatus } from '../types'
 
 const statusLabels: Record<BookingStatus, string> = {
