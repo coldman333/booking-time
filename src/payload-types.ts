@@ -122,7 +122,7 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
+  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('uk' | 'en') | ('uk' | 'en')[];
   globals: {
     header: Header;
     footer: Footer;
@@ -133,7 +133,7 @@ export interface Config {
     footer: FooterSelect<false> | FooterSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
-  locale: null;
+  locale: 'uk' | 'en';
   widgets: {
     'free-slots': FreeSlotsWidget;
     'booking-list': BookingListWidget;
@@ -222,7 +222,9 @@ export interface Page {
       | null;
     media?: (number | null) | Media;
   };
-  layout: (CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock | BookingBlock)[];
+  layout: (
+    CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock | BookingBlock | FAQBlock | PricingBlock
+  )[];
   brand?: {
     name?: string | null;
     logo?: (number | null) | Media;
@@ -242,6 +244,19 @@ export interface Page {
     description?: string | null;
   };
   publishedAt?: string | null;
+  publicOffer?: {
+    currency?: ('USD' | 'EUR' | 'UAH') | null;
+    standard?: {
+      monthlyPrice?: number | null;
+      renewalMonthlyPrice?: number | null;
+      maxZones?: number | null;
+    };
+    premium?: {
+      monthlyPrice?: number | null;
+      renewalMonthlyPrice?: number | null;
+      maxZones?: number | null;
+    };
+  };
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -449,13 +464,6 @@ export interface FolderInterface {
  */
 export interface Category {
   id: number;
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  parent?: (number | null) | Category;
   breadcrumbs?:
     | {
         doc?: (number | null) | Category;
@@ -464,6 +472,13 @@ export interface Category {
         id?: string | null;
       }[]
     | null;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  parent?: (number | null) | Category;
   updatedAt: string;
   createdAt: string;
 }
@@ -555,9 +570,42 @@ export interface CallToActionBlock {
  * via the `definition` "ContentBlock".
  */
 export interface ContentBlock {
+  /**
+   * Optional label above the section heading.
+   */
+  subtitle?: string | null;
+  /**
+   * Leave empty for the regular content layout. In a card grid, a first column set to Full becomes the section introduction.
+   */
+  cardLayout?: ('three' | 'four') | null;
   columns?:
     | {
         size?: ('oneThird' | 'half' | 'twoThirds' | 'full') | null;
+        /**
+         * Optional label above the column heading.
+         */
+        subtitle?: string | null;
+        icon?:
+          | (
+              | 'garage'
+              | 'tire'
+              | 'barber'
+              | 'beauty'
+              | 'spa'
+              | 'pet'
+              | 'clinic'
+              | 'local'
+              | 'calendar'
+              | 'dashboard'
+              | 'confirmation'
+              | 'email'
+              | 'telegram'
+              | 'phone'
+              | 'calendarSync'
+              | 'rules'
+              | 'zones'
+            )
+          | null;
         richText?: {
           root: {
             type: string;
@@ -859,6 +907,45 @@ export interface BookingBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'booking';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FAQBlock".
+ */
+export interface FAQBlock {
+  heading: string;
+  items: {
+    question: string;
+    answer: string;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'faq';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PricingBlock".
+ */
+export interface PricingBlock {
+  heading: string;
+  description?: string | null;
+  cards: {
+    plan: 'standard' | 'premium';
+    title: string;
+    description?: string | null;
+    features?:
+      | {
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    buttonLabel: string;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'pricing';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1319,6 +1406,8 @@ export interface PagesSelect<T extends boolean = true> {
         archive?: T | ArchiveBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
         booking?: T | BookingBlockSelect<T>;
+        faq?: T | FAQBlockSelect<T>;
+        pricing?: T | PricingBlockSelect<T>;
       };
   brand?:
     | T
@@ -1342,6 +1431,25 @@ export interface PagesSelect<T extends boolean = true> {
         description?: T;
       };
   publishedAt?: T;
+  publicOffer?:
+    | T
+    | {
+        currency?: T;
+        standard?:
+          | T
+          | {
+              monthlyPrice?: T;
+              renewalMonthlyPrice?: T;
+              maxZones?: T;
+            };
+        premium?:
+          | T
+          | {
+              monthlyPrice?: T;
+              renewalMonthlyPrice?: T;
+              maxZones?: T;
+            };
+      };
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -1377,10 +1485,14 @@ export interface CallToActionBlockSelect<T extends boolean = true> {
  * via the `definition` "ContentBlock_select".
  */
 export interface ContentBlockSelect<T extends boolean = true> {
+  subtitle?: T;
+  cardLayout?: T;
   columns?:
     | T
     | {
         size?: T;
+        subtitle?: T;
+        icon?: T;
         richText?: T;
         enableLink?: T;
         link?:
@@ -1439,6 +1551,47 @@ export interface FormBlockSelect<T extends boolean = true> {
 export interface BookingBlockSelect<T extends boolean = true> {
   title?: T;
   richText?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FAQBlock_select".
+ */
+export interface FAQBlockSelect<T extends boolean = true> {
+  heading?: T;
+  items?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PricingBlock_select".
+ */
+export interface PricingBlockSelect<T extends boolean = true> {
+  heading?: T;
+  description?: T;
+  cards?:
+    | T
+    | {
+        plan?: T;
+        title?: T;
+        description?: T;
+        features?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        buttonLabel?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -1573,10 +1726,6 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  parent?: T;
   breadcrumbs?:
     | T
     | {
@@ -1585,6 +1734,10 @@ export interface CategoriesSelect<T extends boolean = true> {
         label?: T;
         id?: T;
       };
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  parent?: T;
   updatedAt?: T;
   createdAt?: T;
 }

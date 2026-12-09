@@ -43,7 +43,7 @@ pnpx create-payload-app my-project -t website
 1. `cd my-project && cp .env.example .env` to copy the example environment variables
 1. Start PostgreSQL (for example, `docker compose up -d --wait postgres`). Set `DATABASE_URL` in `.env` if using a different database.
 1. Run `pnpm install --frozen-lockfile`, `pnpm payload migrate`, then `pnpm dev`.
-1. open `http://localhost:3000` to open the app in your browser
+1. Open `http://localhost:3001` with the example `PORT` in `.env`. Update `PORT` to use another local port.
 
 That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
 
@@ -51,9 +51,9 @@ That's it! Changes made in `./src` will be reflected in your app. Follow the on-
 
 The first platform user created in a fresh database is the super-admin. From the Payload admin, create an active tenant, configure its active resource limit, and assign users a role for that organization. Select the organization before opening booking settings, slots, or the dashboard widgets.
 
-Set `BOOKING_BASE_DOMAIN` to the suffix used for tenant booking requests. With the example environment, a tenant with slug `salon` uses `salon.localhost:3000`. Point that hostname to the local application. The booking API resolves the tenant from the request host. Staff use the host in `NEXT_PUBLIC_SERVER_URL`, or the explicit `BOOKING_ADMIN_HOST`, and select their organization in the admin panel. The reverse proxy must preserve the original Host header.
+Set `BOOKING_BASE_DOMAIN` to the suffix used for tenant booking requests. With the example environment, a tenant with slug `salon` uses `salon.localhost:3001`. Point that hostname to the local application. The booking API resolves the tenant from the request host. Staff use the platform host (localhost by default, or the host in `NEXT_PUBLIC_SERVER_URL`) or the explicit `BOOKING_ADMIN_HOST` and select their organization in the admin panel. The reverse proxy must preserve the original Host header.
 
-To check homepage routing locally, open `http://localhost:3000/` for BookingTime. Create an active tenant named **Demo Barbershop** with slug `demo-barbershop` in Payload, then open `http://demo-barbershop.localhost:3000/` or `/en` to see its current homepage. The tenant's public URL remains visible while Next.js routes it internally by tenant, language and page slug. Unknown or inactive tenant hostnames return 404 for site pages.
+To check homepage routing locally, open `http://localhost:3001/` for BookingTime. Create an active tenant named **Demo Barbershop** with slug `demo-barbershop` in Payload, then open `http://demo-barbershop.localhost:3001/` or `/en` to see its current homepage. The tenant's public URL remains visible while Next.js routes it internally by tenant, language and page slug. Unknown or inactive tenant hostnames return 404 for site pages.
 
 A platform super-admin can save one custom hostname on a tenant. Confirm ownership with a DNS record, point traffic to the application, and configure the ingress to enforce HTTPS and preserve the original `Host`. After checking the certificate and hostname, set **Custom Domain Status** to **Verified**. The site and booking API then resolve that hostname to the active tenant. Changing the hostname resets verification. When changing `BOOKING_BASE_DOMAIN`, configure wildcard DNS and TLS for the new base before switching it. The tenant's slug determines its new subdomain, while its ID, bookings and verified custom domain stay associated with the same tenant.
 
@@ -66,6 +66,17 @@ Tenant administrators manage **Pages** and **Media** and select their organizati
 Brand, contact details and SEO belong to each page. Media is stored in `.site-media` and served through tenant-scoped access checks. Include this directory in persistent storage and backups. Before starting the updated application, apply the migrations and move existing CMS uploads from `public/media` to `.site-media`, keeping their filenames.
 
 The Preview action creates a five-minute link scoped to the organization, page and language. Public pages render per request. `/sitemap.xml` lists the organization's published pages using its verified custom domain, or its configured platform subdomain.
+
+### Tenant site themes
+
+Add a CSS module in `src/site/themes/` and register its `.site` class in
+`tenantThemes.ts` under the tenant slug. Scope rules to `.site`. Shared
+components read the CSS variables defined in `globals.css`. The theme applies
+on the tenant subdomain and verified custom domain, across languages and draft
+previews. A page's Brand primary color overrides the theme's primary color.
+Tenants without an entry use the shared styles.
+
+The platform's `/booking` and `/en/booking` use `booking-landing.module.css`.
 
 ## How it works
 
@@ -244,7 +255,7 @@ docker compose run --rm payload sh -c 'corepack enable && pnpm install --frozen-
 docker compose up payload
 ```
 
-Open `http://localhost:3000/admin`. PostgreSQL uses a dedicated `postgres_data` volume.
+Open `http://localhost:3001/admin`. PostgreSQL uses a dedicated `postgres_data` volume.
 
 ### Seed
 

@@ -18,3 +18,5 @@ export function tenantPagePath(language: TenantLanguage, slug: string): string {
   const prefix = language === defaultTenantLanguage ? '' : `/${language}`
   return `${prefix}${slug === 'home' ? '' : `/${slug}`}` || '/'
 }
+
+export const platformPageLanguageHeader = 'x-booking-platform-language'

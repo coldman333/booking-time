@@ -3,16 +3,19 @@ import type { Metadata } from 'next'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
-import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
-import { draftMode } from 'next/headers'
+import { getPayload } from 'payload'
+import { draftMode, headers } from 'next/headers'
 import React, { cache } from 'react'
-import { homeStatic } from '@/endpoints/seed/home-static'
+import { platformPageLanguageHeader } from '@/site/sitePaths'
+import { getServerSideURL } from '@/utilities/getURL'
+import { notFound } from 'next/navigation'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { RenderHero } from '@/heros/RenderHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
+import { BookingLanding } from '@/site/themes/BookingLanding'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -51,27 +54,40 @@ export default async function Page({ params: paramsPromise }: Args) {
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
   const url = '/' + decodedSlug
-  const page: RequiredDataFromCollectionSlug<'pages'> | null = await queryPageBySlug({
-    slug: decodedSlug,
-  })
-
+  const { page, english, translated } = await getPlatformPage(decodedSlug)
 
   if (!page) {
+    if (english) notFound()
     return <PayloadRedirects url={url} />
   }
 
   const { hero, layout } = page
+  const language = translated ? (english ? 'en' : 'uk') : undefined
 
-  return (
-    <article className="pt-8 pb-24">
+  const pageEvents = (
+    <>
       <PageClient />
       {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} />
-
       {draft && <LivePreviewListener />}
+    </>
+  )
 
+  if (decodedSlug === 'booking') {
+    return <BookingLanding page={page} language={english ? 'en' : 'uk'} translated={translated}>{pageEvents}</BookingLanding>
+  }
+
+  return (
+    <article className="pt-8 pb-24">
+      {pageEvents}
+      {translated && (
+        <nav aria-label={english ? 'Language' : 'Мова'} className="container mb-6 flex gap-4">
+          <a href={url} hrefLang="uk" lang="uk" aria-current={!english ? 'page' : undefined}>Українська</a>
+          <a href={`/en${url}`} hrefLang="en" lang="en" aria-current={english ? 'page' : undefined}>English</a>
+        </nav>
+      )}
       <RenderHero {...hero} />
-      <RenderBlocks blocks={layout} />
+      <RenderBlocks blocks={layout ?? []} offer={page.publicOffer} language={language} />
     </article>
   )
 }
@@ -80,20 +96,42 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = 'home' } = await paramsPromise
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  const page = await queryPageBySlug({
-    slug: decodedSlug,
-  })
+  const { page, english, translated } = await getPlatformPage(decodedSlug)
+  const metadata = await generateMeta({ doc: page })
+  if (!translated || !page) return metadata
 
-  return generateMeta({ doc: page })
+  const origin = getServerSideURL()
+  const ukURL = new URL(`/${decodedSlug}`, origin)
+  const enURL = new URL(`/en/${decodedSlug}`, origin)
+  const canonical = english ? enURL : ukURL
+  const title = page.meta?.title || page.title
+  const { isEnabled: draft } = await draftMode()
+  return {
+    ...metadata,
+    title,
+    alternates: { canonical: canonical.href, languages: { uk: ukURL.href, en: enURL.href } },
+    openGraph: { ...metadata.openGraph, title, url: canonical, locale: english ? 'en' : 'uk_UA' },
+    ...(draft && { robots: { index: false, follow: false } }),
+  }
 }
 
-const queryPageBySlug = cache(async ({ slug }: { slug: string }) => {
+const getPlatformPage = cache(async (slug: string) => {
+  const english = (await headers()).get(platformPageLanguageHeader) === 'en'
+  const translatedPage = await queryPageBySlug(slug, 'en')
+  const translated = Boolean(translatedPage?.layout?.length)
+  const page = english ? (translated ? translatedPage : null) : await queryPageBySlug(slug, 'uk')
+  return { page, english, translated }
+})
+
+const queryPageBySlug = cache(async (slug: string, locale: 'uk' | 'en') => {
   const { isEnabled: draft } = await draftMode()
 
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
     collection: 'pages',
+    locale,
+    fallbackLocale: false,
     draft,
     limit: 1,
     pagination: false,

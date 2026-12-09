@@ -3,6 +3,9 @@ import * as migration_20261207_085815_booking_tenants from './20261207_085815_bo
 import * as migration_20261207_133540_isolate_document_locks from './20261207_133540_isolate_document_locks';
 import * as migration_20261207_142156_tenant_custom_domain from './20261207_142156_tenant_custom_domain';
 import * as migration_20261208_081152_shared_site_content from './20261208_081152_shared_site_content';
+import * as migration_20261208_164201_bilingual_platform_landing from './20261208_164201_bilingual_platform_landing';
+import * as migration_20261208_200236_localize_page_fields from './20261208_200236_localize_page_fields';
+import * as migration_20261209_151043_content_card_grids from './20261209_151043_content_card_grids';
 
 export const migrations = [
   {
@@ -28,6 +31,21 @@ export const migrations = [
   {
     up: migration_20261208_081152_shared_site_content.up,
     down: migration_20261208_081152_shared_site_content.down,
-    name: '20261208_081152_shared_site_content'
+    name: '20261208_081152_shared_site_content',
+  },
+  {
+    up: migration_20261208_164201_bilingual_platform_landing.up,
+    down: migration_20261208_164201_bilingual_platform_landing.down,
+    name: '20261208_164201_bilingual_platform_landing',
+  },
+  {
+    up: migration_20261208_200236_localize_page_fields.up,
+    down: migration_20261208_200236_localize_page_fields.down,
+    name: '20261208_200236_localize_page_fields',
+  },
+  {
+    up: migration_20261209_151043_content_card_grids.up,
+    down: migration_20261209_151043_content_card_grids.down,
+    name: '20261209_151043_content_card_grids'
   },
 ];

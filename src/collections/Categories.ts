@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { createBreadcrumbsField } from '@payloadcms/plugin-nested-docs'
 
 import { anyone } from '../access/anyone'
 import { superAdminOnly } from '@/access/tenantAccess'
@@ -16,6 +17,7 @@ export const Categories: CollectionConfig = {
     useAsTitle: 'title',
   },
   fields: [
+    createBreadcrumbsField('categories', { localized: false }),
     {
       name: 'title',
       type: 'text',

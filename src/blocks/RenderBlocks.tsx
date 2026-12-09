@@ -3,6 +3,8 @@ import React, { Fragment } from 'react'
 import type { Page } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 
+import { FAQBlock } from '@/blocks/FAQ/Component'
+import { PricingBlock } from '@/blocks/Pricing/Component'
 import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
@@ -15,14 +17,17 @@ const blockComponents = {
   content: ContentBlock,
   cta: CallToActionBlock,
   formBlock: FormBlock,
+  faq: FAQBlock,
   mediaBlock: MediaBlock,
 }
 
 export const RenderBlocks: React.FC<{
   blocks: Page['layout'][0][]
   language?: TenantLanguage
+  offer?: Page['publicOffer']
+  bookingLead?: boolean
 }> = (props) => {
-  const { blocks, language } = props
+  const { blocks, language, offer, bookingLead } = props
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
@@ -31,6 +36,10 @@ export const RenderBlocks: React.FC<{
       <Fragment>
         {blocks.map((block, index) => {
           const { blockType } = block
+
+          if (blockType === 'pricing') {
+            return <PricingBlock key={block.id ?? index} {...block} language={language} offer={offer} />
+          }
 
           if (blockType === 'booking') {
             return <div key={index}><BookingBlock {...block} language={language} /></div>
@@ -42,9 +51,9 @@ export const RenderBlocks: React.FC<{
 
             if (Block) {
               return (
-                <div  key={index}>
+                <div key={index} data-block={blockType} id={block.blockName && /^[a-z][a-z0-9-]*$/.test(block.blockName) ? block.blockName : undefined}>
                   {/* @ts-expect-error there may be some mismatch between the expected types here */}
-                  <Block {...block} disableInnerContainer />
+                  <Block {...block} disableInnerContainer language={language} bookingLead={blockType === 'formBlock' ? bookingLead : undefined} />
                 </div>
               )
             }

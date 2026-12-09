@@ -6,7 +6,7 @@ import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/s
 import { publicBookingEndpoints } from '@/booking'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import {
-  defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage,
+  defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
   tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
 } from '@/site/sitePaths'
 
@@ -34,6 +34,7 @@ export async function proxy(request: NextRequest) {
   const admin = host === getAdminHost()
   const method = request.method
   const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete(platformPageLanguageHeader)
   requestHeaders.delete(tenantRouteHeader)
   requestHeaders.delete(tenantLanguageHeader)
   const next = () => NextResponse.next({ request: { headers: requestHeaders } })
@@ -56,7 +57,21 @@ export async function proxy(request: NextRequest) {
     return publicBooking || tenantMedia ? next() : notFound()
   }
   if (isTenantLanguage(first) && segments[1] && isReservedSiteSegment(segments[1])) return notFound()
-  if (platform) return next()
+  if (platform) {
+    const legacyLanding = {
+      '/uk/booking': '/booking',
+      '/uk/booking.html': '/booking',
+      '/en/booking.html': '/en/booking',
+    } as Record<string, string>
+    if ((method === 'GET' || method === 'HEAD') && Object.hasOwn(legacyLanding, pathname)) {
+      const destination = new URL(request.url)
+      destination.pathname = legacyLanding[pathname]
+      return NextResponse.redirect(destination, 308)
+    }
+    if (pathname === '/booking') requestHeaders.set(platformPageLanguageHeader, 'uk')
+    if (first === 'en' && segments.length === 2) requestHeaders.set(platformPageLanguageHeader, 'en')
+    return next()
+  }
   if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()
   if (pathname === tenantPreviewPath && method === 'GET') return next()
   if (pathname === '/sitemap.xml') {

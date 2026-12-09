@@ -32,6 +32,11 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
+  localization: {
+    locales: [{ code: 'uk', label: 'Українська' }, { code: 'en', label: 'English' }],
+    defaultLocale: 'uk',
+    fallback: true,
+  },
   admin: {
     components: {
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.

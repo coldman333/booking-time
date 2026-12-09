@@ -1,0 +1,114 @@
+.intro {
+  max-width: 41rem;
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+
+.intro :global(.payload-richtext) p {
+  font-size: clamp(1rem, 1.4vw, 1.1875rem);
+}
+
+.subtitle,
+.columnSubtitle {
+  margin: 0 0 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.subtitle::before {
+  display: inline-block;
+  width: 1.375rem;
+  height: 1px;
+  margin-inline-end: 0.625rem;
+  vertical-align: middle;
+  background: currentColor;
+  content: '';
+}
+
+.columnSubtitle {
+  color: var(--primary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--border);
+}
+
+.grid[data-columns='three'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-height: 10rem;
+  padding: 1.75rem 1.5rem;
+  background: var(--background);
+}
+
+.card:hover,
+.card:focus-within {
+  background: var(--card);
+}
+
+.icon {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.card .columnSubtitle { margin-bottom: 0.25rem; }
+
+.grid .card h3 {
+  font-family: var(--display, inherit);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-wrap: wrap;
+}
+
+.grid .card :global(.payload-richtext) p {
+  margin-top: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.grid[data-columns='three'] .card {
+  gap: 0.75rem;
+  min-height: 12.5rem;
+  padding: clamp(1.375rem, 2.5vw, 2rem) clamp(1.25rem, 2.25vw, 1.75rem);
+}
+
+.grid[data-columns='three'] .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.grid[data-columns='three'] .card h3 { font-size: 1.375rem; }
+
+.grid[data-columns='three'] .card :global(.payload-richtext) p {
+  margin-top: 0.65em;
+  color: var(--ink-soft, var(--foreground));
+  font-size: 0.875rem;
+}
+
+@media (max-width: 900px) {
+  .grid[data-columns] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .grid[data-columns] { grid-template-columns: minmax(0, 1fr); }
+}

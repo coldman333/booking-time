@@ -12,6 +12,8 @@ import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { Media } from '@/components/Media'
 import { RenderHero } from '@/heros/RenderHero'
+import { tenantThemes } from '@/site/themes/tenantThemes'
+import { cn } from '@/utilities/ui'
 
 type Props = { params: Promise<{ tenant: string; lang: string; slug: string }> }
 
@@ -77,7 +79,7 @@ export default async function TenantPage(props: Props) {
   const css = brand?.primaryColor ? { '--primary': brand.primaryColor } as CSSProperties : undefined
 
   return (
-    <div style={css}>
+    <div className={cn('min-h-screen bg-background text-foreground', tenantThemes.get(tenant.slug))} style={css}>
       <header className="relative z-10 border-b border-border bg-background">
         <div className="container flex flex-wrap items-center justify-between gap-4 py-4">
           <a href={tenantPagePath(language ?? 'uk', 'home')} className="flex items-center gap-3 font-semibold">

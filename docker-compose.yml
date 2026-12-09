@@ -2,7 +2,7 @@ services:
   payload:
     image: node:24.22.3-alpine
     ports:
-      - '3000:3000'
+      - '${PORT}:${PORT}'
     volumes:
       - .:/home/node/app
       - node_modules:/home/node/app/node_modules

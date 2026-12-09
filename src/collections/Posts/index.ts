@@ -142,13 +142,15 @@ export const Posts: CollectionConfig<'posts'> = {
               imagePath: 'meta.image',
             }),
             MetaTitleField({
+              overrides: { localized: false },
               hasGenerateFn: true,
             }),
             MetaImageField({
+              overrides: { localized: false },
               relationTo: 'media',
             }),
 
-            MetaDescriptionField({}),
+            MetaDescriptionField({ overrides: { localized: false } }),
             PreviewField({
               // if the `generateUrl` function is configured
               hasGenerateFn: true,

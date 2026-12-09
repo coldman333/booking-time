@@ -9,7 +9,7 @@ import {
 
 import { linkGroup } from '@/fields/linkGroup'
 
-export const hero: Field = {
+export const hero = {
   name: 'hero',
   type: 'group',
   fields: [
@@ -69,4 +69,4 @@ export const hero: Field = {
     },
   ],
   label: false,
-}
+} satisfies Field

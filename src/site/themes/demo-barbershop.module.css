@@ -1,0 +1,19 @@
+.site {
+  --background: #f4eee4;
+  --foreground: #2a211b;
+  --primary: #583727;
+  --primary-foreground: #fffaf3;
+  --card: #fffaf3;
+  --card-foreground: var(--foreground);
+  --muted: #eae0d2;
+  --muted-foreground: #65554a;
+  --border: #d7c8b8;
+  --input: var(--border);
+  --ring: #8f654b;
+  --radius: 0.75rem;
+}
+
+.site :is(h1, h2) {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}

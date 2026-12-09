@@ -10,6 +10,8 @@ import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
+import { FAQ } from '@/blocks/FAQ/config'
+import { Pricing, publicOffer } from '@/blocks/Pricing/config'
 import { BookingBlock } from '@/blocks/BookingBlock/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
@@ -113,6 +115,8 @@ async function previewPage(doc: Record<string, unknown>, req: PayloadRequest): P
   }) : null
 }
 
+const pageBlocks = [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock, FAQ, Pricing]
+
 const managePages = tenantAccess('tenant-admin')
 
 export const Pages: CollectionConfig<'pages'> = {
@@ -163,13 +167,14 @@ export const Pages: CollectionConfig<'pages'> = {
     {
       name: 'title',
       type: 'text',
+      localized: true,
       required: true,
     },
     {
       type: 'tabs',
       tabs: [
         {
-          fields: [hero],
+          fields: [{ ...hero, localized: true }],
           label: 'Hero',
         },
         {
@@ -177,7 +182,8 @@ export const Pages: CollectionConfig<'pages'> = {
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock],
+              localized: true,
+              blocks: pageBlocks,
               required: true,
               admin: {
                 initCollapsed: true,
@@ -211,6 +217,7 @@ export const Pages: CollectionConfig<'pages'> = {
         },
         {
           name: 'meta',
+          localized: true,
           label: 'SEO',
           fields: [
             OverviewField({
@@ -245,6 +252,7 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
+    publicOffer,
     slugField({ disableUnique: true }),
   ],
   hooks: {

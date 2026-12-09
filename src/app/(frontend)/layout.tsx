@@ -13,7 +13,7 @@ import { InitTheme } from '@/providers/Theme/InitTheme'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { draftMode, headers } from 'next/headers'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
-import { isTenantLanguage, tenantLanguageHeader } from '@/site/sitePaths'
+import { isTenantLanguage, platformPageLanguageHeader, tenantLanguageHeader } from '@/site/sitePaths'
 
 import './globals.css'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -23,8 +23,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const host = normalizeHost(requestHeaders.get('host'))
   const isPlatform = Boolean(host && host === getPlatformHost())
   const preview = isPlatform && (await draftMode()).isEnabled
-  const tenantLanguage = requestHeaders.get(tenantLanguageHeader)
-  const lang = !isPlatform && isTenantLanguage(tenantLanguage) ? tenantLanguage : 'en'
+  const pageLanguage = requestHeaders.get(isPlatform ? platformPageLanguageHeader : tenantLanguageHeader)
+  const lang = isTenantLanguage(pageLanguage) ? pageLanguage : 'en'
 
   return (
     <html className={cn(GeistSans.variable, GeistMono.variable)} lang={lang} suppressHydrationWarning>
@@ -36,9 +36,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Providers>
           {isPlatform && <AdminBar adminBarProps={{ preview }} />}
-          {isPlatform && <Header />}
+          {isPlatform && <div className="contents" data-platform-chrome><Header /></div>}
           {children}
-          {isPlatform && <Footer />}
+          {isPlatform && <div className="contents" data-platform-chrome><Footer /></div>}
         </Providers>
       </body>
     </html>

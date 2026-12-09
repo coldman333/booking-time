@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 
 import { fields } from './fields'
+import { getLeadCopy, LeadIntro } from './leadPresentation'
+import type { TenantLanguage } from '@/site/sitePaths'
 import { getClientSideURL } from '@/utilities/getURL'
 
 export type FormBlockType = {
@@ -17,6 +19,8 @@ export type FormBlockType = {
   enableIntro: boolean
   form: FormType
   introContent?: DefaultTypedEditorState
+  language?: TenantLanguage
+  bookingLead?: boolean
 }
 
 export const FormBlock: React.FC<
@@ -29,7 +33,10 @@ export const FormBlock: React.FC<
     form: formFromProps,
     form: { id: formID, confirmationMessage, confirmationType, redirect, submitButtonLabel } = {},
     introContent,
+    language,
+    bookingLead,
   } = props
+  const lead = bookingLead ? getLeadCopy(language) : undefined
 
   const formMethods = useForm({
     defaultValues: formFromProps.fields,
@@ -114,31 +121,39 @@ export const FormBlock: React.FC<
   )
 
   return (
-    <div className="container lg:max-w-[48rem]">
+    <div className="container lg:max-w-[48rem]" data-form-layout data-booking-lead={lead ? '' : undefined}>
       {enableIntro && introContent && !hasSubmitted && (
-        <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
+        lead ? <LeadIntro content={introContent} copy={lead} />
+          : <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} data-form-intro />
       )}
-      <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
+      <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]" data-form-fields>
         <FormProvider {...formMethods}>
           {!isLoading && hasSubmitted && confirmationType === 'message' && (
             <RichText data={confirmationMessage} />
           )}
-          {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div>{`${error.status || '500'}: ${error.message || ''}`}</div>}
+          {isLoading && !hasSubmitted && <p>{language === 'uk' ? 'Зачекайте, заявка надсилається…' : 'Loading, please wait...'}</p>}
+          {error && <div role="alert">{language === 'uk' ? 'Не вдалося надіслати заявку. Спробуйте ще раз.' : error.message}</div>}
           {!hasSubmitted && (
             <form id={formID} onSubmit={handleSubmit(onSubmit)}>
-              <div className="mb-4 last:mb-0">
+              <div className="mb-4 last:mb-0" data-form-controls>
                 {formFromProps &&
                   formFromProps.fields &&
                   formFromProps.fields?.map((field, index) => {
+                    const name = 'name' in field ? field.name : undefined
+                    const placeholder = name && lead && Object.hasOwn(lead.placeholders, name)
+                      ? lead.placeholders[name as keyof typeof lead.placeholders]
+                      : undefined
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     const Field: React.FC<any> = fields?.[field.blockType as keyof typeof fields]
                     if (Field) {
                       return (
-                        <div className="mb-6 last:mb-0" key={index}>
+                        <div className="mb-6 last:mb-0" key={index} data-form-control={field.blockType}>
                           <Field
                             form={formFromProps}
+                            language={language}
                             {...field}
+                            placeholder={placeholder}
+                            inputType={lead && name === 'phone' ? 'tel' : undefined}
                             {...formMethods}
                             control={control}
                             errors={errors}
@@ -152,8 +167,9 @@ export const FormBlock: React.FC<
               </div>
 
               <Button form={formID} type="submit" variant="default">
-                {submitButtonLabel}
+                {submitButtonLabel} {lead && <span aria-hidden="true">→</span>}
               </Button>
+              {lead && <p data-lead-note>{lead.note}</p>}
             </form>
           )}
         </FormProvider>
