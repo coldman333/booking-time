@@ -71,6 +71,7 @@ export const generateAvailableSlots = (
   const slot = schedule.slotDuration
   const buffer = schedule.bufferBetweenSlots ?? 0
   const step = slot + buffer
+  if (slot <= 0 || step <= 0) return []
   const slots: SlotRange[] = []
 
   for (const win of windows) {
@@ -89,3 +90,40 @@ export const generateAvailableSlots = (
 }
 
 export const formatSlotLabel = (date: Date): string => format(date, 'HH:mm')
+
+export function generateServiceSlots(
+  schedule: ScheduleLike,
+  date: Date,
+  clock: ReturnType<typeof import('./civilTime').civilClock>,
+  duration: number,
+  buffer: number,
+  taken: SlotRange[],
+): SlotRange[] {
+  const step = schedule.slotDuration
+  if (!Number.isSafeInteger(step) || step < 1) return []
+  const dateKey = date.toISOString().slice(0, 10)
+  const exception = schedule.exceptions?.find((entry) => entry.date.slice(0, 10) === dateKey)
+  if (exception?.type === 'blocked') return []
+  const windows = exception?.type === 'custom-hours' && exception.customHours
+    ? [exception.customHours]
+    : (schedule.weeklyHours ?? []).filter(({ day }) => Number(day) === (date.getUTCDay() || 7))
+  const slots = new Map<number, SlotRange>()
+  const now = Date.now()
+  for (const window of windows) {
+    const opening = timeToMinutes(window.startTime)
+    const closing = timeToMinutes(window.endTime)
+    const boundary = clock.boundary(closing, true)
+    if (!boundary || opening < 0 || closing > 1440 || closing <= opening) continue
+    for (let minute = opening; minute < closing; minute += step) {
+      for (const start of clock.resolve(minute)) {
+        const end = addMinutes(start, duration)
+        const occupiedUntil = addMinutes(end, buffer)
+        if (+start < now || occupiedUntil > boundary) continue
+        if (!taken.some((slot) => start < slot.end && occupiedUntil > slot.start)) {
+          slots.set(+start, { start, end })
+        }
+      }
+    }
+  }
+  return [...slots.values()].sort((first, second) => +first.start - +second.start)
+}

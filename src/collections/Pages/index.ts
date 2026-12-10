@@ -1,9 +1,10 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionConfig, type PayloadRequest } from 'payload'
 
-import { getRelationshipID, tenantAccess, tenantCreate } from '@/access/tenantAccess'
+import { getActiveTenantIDs, getRelationshipID, isSuperAdmin, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 import { generateTenantPreviewPath } from '@/site/tenantPreview'
-import { defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage } from '@/site/sitePaths'
-import { keepSiteOwner, readSiteContent, siteTenantField } from '@/access/siteAccess'
+import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, tenantLanguages } from '@/site/sitePaths'
+import { getTenantPreviewPageID, keepSiteOwner, readSiteContent, siteTenantField } from '@/access/siteAccess'
 import { siteContentReferences } from './hooks/siteContentReferences'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
@@ -12,6 +13,7 @@ import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { FAQ } from '@/blocks/FAQ/config'
 import { Pricing, publicOffer } from '@/blocks/Pricing/config'
+import { ServiceCatalog } from '@/blocks/ServiceCatalog/config'
 import { BookingBlock } from '@/blocks/BookingBlock/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
@@ -35,29 +37,28 @@ function isTenantPageSlug(value: unknown): boolean {
 
 const validateSiteFields: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   const tenant = getRelationshipID(data.tenant ?? originalDoc?.tenant)
-  const language = data.language ?? originalDoc?.language ?? defaultTenantLanguage
   const slug = data.slug ?? originalDoc?.slug ?? 'home'
   if (!tenant) return data
-  if (!isTenantLanguage(language) || !isTenantPageSlug(slug)) {
-    throw new APIError('Choose a supported language and an available page slug.', 400)
+  if (!isTenantPageSlug(slug)) {
+    throw new APIError('Choose an available page slug.', 400)
   }
-  if (operation === 'update' && (language !== originalDoc?.language || slug !== originalDoc?.slug)) {
-    throw new APIError('The page language and slug cannot be changed after creation.', 400)
+  if (operation === 'update' && slug !== originalDoc?.slug) {
+    throw new APIError('The page slug cannot be changed after creation.', 400)
   }
-  data.language = language
   data.slug = slug
 
-  if (data.layout?.some(({ blockType }: { blockType: string }) => blockType === 'archive' || blockType === 'formBlock')) {
+  const localized = req.locale === 'all'
+    ? tenantLanguages.map((locale) => ({ hero: data.hero?.[locale], layout: data.layout?.[locale], meta: data.meta?.[locale] }))
+    : [data]
+  const blocks = localized.flatMap(({ layout }) => Array.isArray(layout) ? layout : [])
+  if (blocks.some(({ blockType }) => blockType === 'archive' || blockType === 'formBlock')) {
     throw new APIError('Use organization site blocks on this page.', 400)
   }
 
   const media = [
-    data.hero?.media,
     data.brand?.logo,
-    data.meta?.image,
-    ...siteContentReferences([data.hero, data.layout]),
-    ...(Array.isArray(data.layout) ? data.layout.filter((block) => block?.blockType === 'mediaBlock')
-      .map((block) => block.media) : []),
+    ...localized.flatMap(({ hero, layout, meta }) => [hero?.media, meta?.image, ...siteContentReferences([hero, layout])]),
+    ...blocks.filter((block) => block?.blockType === 'mediaBlock').map((block) => block.media),
   ]
   const ids = [...new Set(media.filter((value) => value != null).map((value) => {
     const id = getRelationshipID(typeof value === 'string' && /^[0-9]+$/.test(value) ? Number(value) : value)
@@ -79,24 +80,27 @@ const validateSiteFields: CollectionBeforeChangeHook = async ({ data, operation,
   return data
 }
 
-async function previewPage(doc: Record<string, unknown>, req: PayloadRequest): Promise<string | null> {
+async function previewPage(doc: Record<string, unknown>, req: PayloadRequest, locale: string | undefined): Promise<string | null> {
   const pageId = getRelationshipID(doc.id)
   const tenantId = getRelationshipID(doc.tenant)
-  if (!pageId || !tenantId || typeof doc.language !== 'string' || !isTenantLanguage(doc.language) ||
+  const language = locale ?? req.locale ?? defaultTenantLanguage
+  if (!pageId || !tenantId || !isTenantLanguage(language) ||
     typeof doc.slug !== 'string' || !isTenantPageSlug(doc.slug)) return null
 
   const page = await req.payload.findByID({
     collection: 'pages',
     id: pageId,
+    locale: language,
+    fallbackLocale: false,
     draft: true,
     overrideAccess: false,
     disableErrors: true,
     depth: 0,
-    select: { tenant: true, language: true, slug: true },
+    select: { tenant: true, slug: true },
     req,
   })
   if (!page || getRelationshipID(page.tenant) !== tenantId ||
-    page.language !== doc.language || page.slug !== doc.slug) return null
+    page.slug !== doc.slug) return null
 
   const organization = await req.payload.findByID({
     collection: 'tenants',
@@ -109,25 +113,29 @@ async function previewPage(doc: Record<string, unknown>, req: PayloadRequest): P
   return organization?.status === 'active' ? generateTenantPreviewPath({
     organization,
     pageId,
-    language: doc.language,
+    language,
     slug: doc.slug,
     secret: req.payload.secret,
   }) : null
 }
 
-const pageBlocks = [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock, FAQ, Pricing]
+const pageBlocks = [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock, FAQ, Pricing, ServiceCatalog]
 
 const managePages = tenantAccess('tenant-admin')
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
   lockDocuments: false,
-  indexes: [{ fields: ['tenant', 'language', 'slug'], unique: true }],
+  indexes: [{ fields: ['tenant', 'slug'], unique: true }],
   access: {
     create: tenantCreate('tenant-admin'),
     delete: managePages,
     read: readSiteContent(true),
-    readVersions: managePages,
+    readVersions: async ({ req }) => {
+      if (isSuperAdmin(req.user)) return true
+      const ids = await getActiveTenantIDs(req, 'tenant-admin')
+      return ids.length ? { 'version.tenant': { in: ids } } : false
+    },
     update: managePages,
   },
   // This config controls what's populated by default when a page is referenced
@@ -140,14 +148,14 @@ export const Pages: CollectionConfig<'pages'> = {
   admin: {
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) => data?.tenant ? previewPage(data, req) :
+      url: ({ data, locale, req }) => data?.tenant ? previewPage(data, req, locale?.code) :
         generatePreviewPath({
           slug: data?.slug,
           collection: 'pages',
           req,
         }),
     },
-    preview: (data, { req }) => data?.tenant ? previewPage(data, req) :
+    preview: (data, { locale, req }) => data?.tenant ? previewPage(data, req, locale) :
       generatePreviewPath({
         slug: data?.slug as string,
         collection: 'pages',
@@ -157,13 +165,6 @@ export const Pages: CollectionConfig<'pages'> = {
   },
   fields: [
     siteTenantField,
-    {
-      name: 'language',
-      type: 'select',
-      options: [{ label: 'Українська', value: 'uk' }, { label: 'English', value: 'en' }],
-      defaultValue: defaultTenantLanguage,
-      admin: { position: 'sidebar', condition: (data) => Boolean(data.tenant) },
-    },
     {
       name: 'title',
       type: 'text',
@@ -257,11 +258,18 @@ export const Pages: CollectionConfig<'pages'> = {
   ],
   hooks: {
     afterChange: [revalidatePage],
+    beforeOperation: [async ({ args, operation, req }) => {
+      if (operation !== 'read' || args.overrideAccess || !args.draft || getTenantPreviewPageID(req) !== undefined) return
+      const canReadEditorDraft = req.user && !(await resolvePublicTenant(req)) &&
+        (isSuperAdmin(req.user) || (await getActiveTenantIDs(req, 'tenant-admin')).length > 0)
+      if (!canReadEditorDraft) args.draft = false
+    }],
     beforeChange: [keepSiteOwner, validateSiteFields, populatePublishedAt],
     afterDelete: [revalidateDelete],
   },
   versions: {
     drafts: {
+      localizeStatus: true,
       autosave: {
         interval: 100, // We set this interval for optimal live preview
       },

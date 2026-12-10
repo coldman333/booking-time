@@ -21,6 +21,7 @@ import { getServerSideURL } from './utilities/getURL'
 
 const tenantCollections = [
   'resources',
+  'services',
   'schedules',
   'bookings',
   'customers',
@@ -32,6 +33,7 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
+  experimental: { localizeStatus: true },
   localization: {
     locales: [{ code: 'uk', label: 'Українська' }, { code: 'en', label: 'English' }],
     defaultLocale: 'uk',
@@ -109,6 +111,7 @@ export default buildConfig({
       userHasAccessToAllTenants: isSuperAdmin,
       collections: {
         resources: {},
+        services: {},
         schedules: {},
         bookings: {},
         customers: {},

@@ -5,7 +5,7 @@ import type { Tenant } from '@/payload-types'
 
 import { getBookingBaseDomain, isServiceHost, normalizeHost } from './hosts'
 
-export type PublicTenant = Pick<Tenant, 'id' | 'name' | 'slug' | 'customDomain' | 'customDomainStatus'>
+export type PublicTenant = Pick<Tenant, 'id' | 'name' | 'slug' | 'customDomain' | 'customDomainStatus' | 'currency' | 'timeZone'>
 
 export async function resolvePublicTenant(
   req: Pick<PayloadRequest, 'headers' | 'payload'>,
@@ -33,7 +33,7 @@ export async function resolvePublicTenant(
     },
     depth: 0,
     limit: 1,
-    select: { name: true, slug: true, customDomain: true, customDomainStatus: true },
+    select: { name: true, slug: true, customDomain: true, customDomainStatus: true, currency: true, timeZone: true },
     overrideAccess: true,
   })
   return tenant ?? null

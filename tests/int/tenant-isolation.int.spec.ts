@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createLocalReq, getPayload, type DataFromCollectionSlug, type Payload, type PayloadRequest } from 'payload'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { configureTestEnvironment } from '../helpers/testEnvironment'
 import { resourcesEndpoint } from '@/booking/endpoints/resources'
+import { availableSlotsEndpoint } from '@/booking/endpoints/availableSlots'
+import { getPublicCatalog } from '@/booking/catalog'
 import { createBookingEndpoint } from '@/booking/endpoints/createBooking'
 import { verifyAccessEndpoint } from '@/booking/endpoints/verifyAccess'
 import { myBookingsEndpoint } from '@/booking/endpoints/myBookings'
@@ -68,7 +70,7 @@ describe('tenant isolation', () => {
 
   afterAll(async () => {
     if (!payload) return
-    for (const collection of ['bookings', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
+    for (const collection of ['bookings', 'services', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
       await payload.delete({ collection, where: { tenant: { in: [tenantA, tenantB].filter(Boolean) } } })
     }
     await payload.delete({ collection: 'users', where: { email: { in: [`admin-a-${suffix}@example.com`, `admin-b-${suffix}@example.com`, `staff-a-${suffix}@example.com`, `mixed-${suffix}@example.com`, `super-${suffix}@example.com`] } } })
@@ -289,6 +291,106 @@ describe('tenant isolation', () => {
       expect(booking).toMatchObject({ tenant, customer, status: 'pending', createdBy: 'customer' })
     }
   })
+
+  it('books translated catalog entries with tenant-local slots and historical snapshots', async () => {
+    const createEntry = (req: PayloadRequest, data: Omit<DataFromCollectionSlug<'services'>, 'id' | 'createdAt' | 'updatedAt'>) =>
+      payload.create({ collection: 'services', data, req, overrideAccess: false, locale: 'uk', depth: 0 })
+    const a = await createEntry(adminA, { tenant: tenantA, name: 'Група А', level: 'group', resources: [resourceA], active: true })
+    const b = await createEntry(adminB, { tenant: tenantB, name: 'Група Б', level: 'group', resources: [resourceB], active: true })
+    await expect(createEntry(adminA, { tenant: tenantA, name: 'Foreign zone', level: 'group', resources: [resourceB] })).rejects.toThrow()
+    await expect(createEntry(adminA, { tenant: tenantA, name: 'Foreign parent', level: 'service', parent: b.id })).rejects.toThrow()
+    await expect(createEntry(staffA, { tenant: tenantA, name: 'Staff group', level: 'group' })).rejects.toThrow()
+    const entryA = await createEntry(adminA, {
+      tenant: tenantA, name: 'Послуга А', description: 'Опис', level: 'service', parent: a.id,
+      durationMinutes: 45, bufferMinutes: 15, price: 90000, bookable: true, active: true,
+    })
+    const entryB = await createEntry(adminB, {
+      tenant: tenantB, name: 'Послуга Б', level: 'service', parent: b.id,
+      durationMinutes: 20, price: 45000, bookable: true, active: true,
+    })
+    const subservice = await createEntry(adminA, {
+      tenant: tenantA, name: 'Варіант А', level: 'subservice', parent: entryA.id,
+      durationMinutes: 20, price: 40000, bookable: true, active: true,
+    })
+    await payload.update({
+      collection: 'services', id: entryA.id, locale: 'en', req: adminA, overrideAccess: false,
+      data: { name: 'Service A', description: 'Description' },
+    })
+    const catalog = await getPublicCatalog(payload, tenantA, 'en')
+    expect(catalog).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: entryA.id, name: 'Service A', resources: [{ id: resourceA, name: 'Zone A' }] }),
+      expect.objectContaining({ id: subservice.id, parent: entryA.id, bookable: true }),
+    ]))
+    expect(catalog.map(({ id }) => id)).not.toContain(entryB.id)
+    await expect(payload.findByID({ collection: 'services', id: entryB.id, req: adminA, overrideAccess: false })).rejects.toThrow()
+
+    const request = (slug: string, url: string, body?: unknown) => createLocalReq({
+      req: { headers: new Headers({ host: `${slug}.booking-test.local` }), url, json: async () => body },
+    }, payload)
+    const slugA = `a-${suffix}`
+    const slugB = `b-${suffix}`
+    const slots = async (slug: string, resource: number, service: number, language: string, date: string) =>
+      availableSlotsEndpoint.handler(await request(slug, `http://localhost/api/booking/available-slots?resource=${resource}&service=${service}&language=${language}&date=${date}`))
+    const book = async (slug: string, resource: number, service: number, startTime: string, language = 'en') =>
+      createBookingEndpoint.handler(await request(slug, 'http://localhost/api/booking', {
+        resource, service, startTime, language, endTime: '2030-01-10T19:01:00Z',
+        serviceSnapshot: { price: 1 }, customer: { email },
+      }))
+    const day = '2030-01-10'
+    const start = `${day}T19:00:00.000Z`
+    const next = `${day}T19:30:00.000Z`
+    const english = await (await slots(slugA, resourceA, entryA.id, 'en', day)).json()
+    expect(english).toEqual(await (await slots(slugA, resourceA, entryA.id, 'uk', day)).json())
+    expect(english.slots).toContainEqual({ start, end: `${day}T19:45:00.000Z` })
+    // 23:00 tenant-local would finish after the 23:30 closing time.
+    expect(english.slots.map((slot: { start: string }) => slot.start)).not.toContain(`${day}T21:00:00.000Z`)
+    expect((await slots(slugA, resourceA, entryB.id, 'uk', day)).status).toBe(404)
+    expect((await book(slugA, resourceB, entryA.id, start)).status).toBe(404)
+
+    const first = await book(slugA, resourceA, entryA.id, start)
+    expect(first.status).toBe(201)
+    const { booking } = await first.json()
+    expect(booking).toMatchObject({
+      endTime: `${day}T19:45:00.000Z`, occupiedUntil: `${day}T20:00:00.000Z`,
+      serviceSnapshot: { name: 'Service A', price: 90000, currency: 'UAH', durationMinutes: 45, bufferMinutes: 15 },
+    })
+    expect((await book(slugA, resourceA, subservice.id, next)).status).toBe(409)
+    expect((await book(slugB, resourceB, entryB.id, start, 'uk')).status).toBe(201)
+
+    const results = await Promise.all([
+      book(slugA, resourceA, entryA.id, '2030-01-11T19:00:00Z'),
+      book(slugA, resourceA, entryA.id, '2030-01-11T19:30:00Z'),
+    ])
+    expect(results.map(({ status }) => status).sort()).toEqual([201, 409])
+    await expect(payload.create({
+      collection: 'bookings',
+      data: { tenant: tenantA, resource: resourceA, customer: customerA, startTime: next,
+        endTime: `${day}T20:00:00.000Z`, status: 'pending', createdBy: 'customer' },
+    })).rejects.toThrow()
+    await payload.update({ collection: 'services', id: entryA.id, locale: 'en', data: { name: 'Renamed', price: 10000, durationMinutes: 30 } })
+    const sendEmail = vi.spyOn(payload, 'sendEmail').mockResolvedValue(undefined)
+    try {
+      await payload.update({
+        collection: 'bookings', id: booking.id, data: { status: 'cancelled', serviceSnapshot: { price: 1, bufferMinutes: 0 } },
+      })
+      expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+        to: email,
+        subject: 'Booking Cancelled',
+        text: expect.stringContaining('Service: Service A'),
+      }))
+    } finally {
+      sendEmail.mockRestore()
+    }
+    const historical = await payload.findByID({ collection: 'bookings', id: booking.id, depth: 0 })
+    expect(historical.serviceSnapshot).toEqual(booking.serviceSnapshot)
+    expect((await book(slugA, resourceA, subservice.id, start)).status).toBe(201)
+
+    const { docs: [schedule] } = await payload.find({ collection: 'schedules', where: { resource: { equals: resourceA } } })
+    await payload.update({ collection: 'schedules', id: schedule.id, data: {
+      exceptions: [{ type: 'blocked', date: '2030-01-12T00:00:00.000Z' }],
+    } })
+    expect(await (await slots(slugA, resourceA, entryA.id, 'uk', '2030-01-12')).json()).toEqual({ slots: [] })
+  }, 60_000)
 
   it('applies each tenant expiry setting without expiring future bookings', async () => {
     const settingsA = await payload.find({ collection: 'booking-settings', where: { tenant: { equals: tenantA } }, depth: 0 })

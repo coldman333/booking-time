@@ -78,6 +78,7 @@ export interface Config {
     'form-submissions': FormSubmission;
     search: Search;
     resources: Resource;
+    services: Service;
     schedules: Schedule;
     bookings: Booking;
     customers: Customer;
@@ -107,6 +108,7 @@ export interface Config {
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     resources: ResourcesSelect<false> | ResourcesSelect<true>;
+    services: ServicesSelect<false> | ServicesSelect<true>;
     schedules: SchedulesSelect<false> | SchedulesSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
@@ -177,7 +179,6 @@ export interface UserAuthOperations {
 export interface Page {
   id: number;
   tenant?: (number | null) | Tenant;
-  language?: ('uk' | 'en') | null;
   title: string;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
@@ -223,7 +224,15 @@ export interface Page {
     media?: (number | null) | Media;
   };
   layout: (
-    CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock | BookingBlock | FAQBlock | PricingBlock
+    | CallToActionBlock
+    | ContentBlock
+    | MediaBlock
+    | ArchiveBlock
+    | FormBlock
+    | BookingBlock
+    | FAQBlock
+    | PricingBlock
+    | ServiceCatalogBlock
   )[];
   brand?: {
     name?: string | null;
@@ -283,6 +292,8 @@ export interface Tenant {
    */
   customDomainStatus?: ('pending' | 'verified') | null;
   status: 'draft' | 'active' | 'suspended';
+  timeZone?: string | null;
+  currency?: string | null;
   tier?: string | null;
   maxResources: number;
   updatedAt: string;
@@ -949,6 +960,18 @@ export interface PricingBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceCatalogBlock".
+ */
+export interface ServiceCatalogBlock {
+  title?: string | null;
+  intro?: string | null;
+  showBooking?: boolean | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'serviceCatalog';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1036,6 +1059,30 @@ export interface Resource {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  tenant: number | Tenant;
+  name: string;
+  description?: string | null;
+  level: 'group' | 'service' | 'subservice';
+  parent?: (number | null) | Service;
+  /**
+   * An empty service list inherits the resources of the group.
+   */
+  resources?: (number | Resource)[] | null;
+  price?: number | null;
+  durationMinutes?: number | null;
+  bufferMinutes?: number | null;
+  sortOrder?: number | null;
+  active?: boolean | null;
+  bookable?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "schedules".
  */
 export interface Schedule {
@@ -1098,6 +1145,15 @@ export interface Booking {
   customer: number | Customer;
   startTime: string;
   endTime: string;
+  serviceSnapshot?: {
+    serviceId?: number | null;
+    name?: string | null;
+    price?: number | null;
+    currency?: string | null;
+    durationMinutes?: number | null;
+    bufferMinutes?: number | null;
+  };
+  occupiedUntil?: string | null;
   status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'expired';
   /**
    * Server-set. Do not trust client input.
@@ -1373,7 +1429,6 @@ export interface PayloadMigration {
  */
 export interface PagesSelect<T extends boolean = true> {
   tenant?: T;
-  language?: T;
   title?: T;
   hero?:
     | T
@@ -1408,6 +1463,7 @@ export interface PagesSelect<T extends boolean = true> {
         booking?: T | BookingBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
         pricing?: T | PricingBlockSelect<T>;
+        serviceCatalog?: T | ServiceCatalogBlockSelect<T>;
       };
   brand?:
     | T
@@ -1592,6 +1648,17 @@ export interface PricingBlockSelect<T extends boolean = true> {
         buttonLabel?: T;
         id?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceCatalogBlock_select".
+ */
+export interface ServiceCatalogBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  showBooking?: T;
   id?: T;
   blockName?: T;
 }
@@ -1783,6 +1850,8 @@ export interface TenantsSelect<T extends boolean = true> {
   customDomain?: T;
   customDomainStatus?: T;
   status?: T;
+  timeZone?: T;
+  currency?: T;
   tier?: T;
   maxResources?: T;
   updatedAt?: T;
@@ -1994,6 +2063,26 @@ export interface ResourcesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services_select".
+ */
+export interface ServicesSelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  description?: T;
+  level?: T;
+  parent?: T;
+  resources?: T;
+  price?: T;
+  durationMinutes?: T;
+  bufferMinutes?: T;
+  sortOrder?: T;
+  active?: T;
+  bookable?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "schedules_select".
  */
 export interface SchedulesSelect<T extends boolean = true> {
@@ -2035,6 +2124,17 @@ export interface BookingsSelect<T extends boolean = true> {
   customer?: T;
   startTime?: T;
   endTime?: T;
+  serviceSnapshot?:
+    | T
+    | {
+        serviceId?: T;
+        name?: T;
+        price?: T;
+        currency?: T;
+        durationMinutes?: T;
+        bufferMinutes?: T;
+      };
+  occupiedUntil?: T;
   status?: T;
   createdBy?: T;
   expiresAt?: T;

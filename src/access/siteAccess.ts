@@ -1,9 +1,15 @@
-import { APIError, type Access, type CollectionBeforeChangeHook, type Field } from 'payload'
+import { APIError, type Access, type CollectionBeforeChangeHook, type Field, type PayloadRequest } from 'payload'
 
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import { getActiveTenantIDs, getRelationshipID, isSuperAdmin } from '@/access/tenantAccess'
 
 export const platformContent = { tenant: { exists: false } } as const
+
+export function getTenantPreviewPageID(req: PayloadRequest) {
+  const preview = req.context.tenantPreviewPage
+  if (preview && typeof preview === 'object' && 'id' in preview && typeof preview.id === 'number' &&
+    'locale' in preview && preview.locale === req.locale) return preview.id
+}
 
 export const siteTenantField: Field = {
   name: 'tenant',
@@ -18,15 +24,17 @@ export const readSiteContent = (pages: boolean): Access => async ({ req }) => {
   if (tenant) {
     const scope = { tenant: { equals: tenant.id } }
     if (!pages) return scope
-    const preview = req.context.tenantPreviewPage
-    return typeof preview === 'number'
-      ? { ...scope, id: { equals: preview } }
+    const previewID = getTenantPreviewPageID(req)
+    if (req.locale === 'all') return false
+    return previewID !== undefined
+      ? { ...scope, id: { equals: previewID } }
       : { ...scope, _status: { equals: 'published' } }
   }
 
   if (isSuperAdmin(req.user)) return true
   const ids = await getActiveTenantIDs(req, 'tenant-admin')
   if (ids.length) return { tenant: { in: ids } }
+  if (pages && req.locale === 'all') return false
   return pages ? { ...platformContent, _status: { equals: 'published' } } : platformContent
 }
 

@@ -1,7 +1,7 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-interface Resource {
+export interface BookingResource {
   id: string | number
   name: string
   active?: boolean
@@ -13,7 +13,7 @@ interface Slot {
 }
 
 interface UseAvailableSlotsResult {
-  resources: Resource[]
+  resources: BookingResource[]
   loading: boolean
   error: string | null
   slots: Slot[]
@@ -21,43 +21,55 @@ interface UseAvailableSlotsResult {
   reload: () => Promise<void>
 }
 
-export const useAvailableSlots = (apiBase: string): UseAvailableSlotsResult => {
-  const [resources, setResources] = useState<Resource[]>([])
+export const useAvailableSlots = (apiBase: string, service?: { id: number; language?: string; resources: BookingResource[] }): UseAvailableSlotsResult => {
+  const [resources, setResources] = useState<BookingResource[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastQuery, setLastQuery] = useState<{ resourceId: string; date: string } | null>(null)
 
+  const serviceId = service?.id
+  const language = service?.language
+  const currentRequest = useRef(0)
+
   useEffect(() => {
+    if (serviceId) return
     fetch(`${apiBase}/booking/resources`)
       .then((r) => r.json())
       .then((data) => setResources(data.docs ?? []))
       .catch((e) => setError(String(e)))
-  }, [apiBase])
+  }, [apiBase, serviceId])
 
   const loadSlots = useCallback(async (resourceId: string, date: string) => {
+    const request = ++currentRequest.current
+    setSlots([])
     setLastQuery({ resourceId, date })
     setLoading(true)
     setError(null)
     try {
-      const r = await fetch(`${apiBase}/booking/available-slots?resource=${resourceId}&date=${date}`)
+      const params = new URLSearchParams({ resource: resourceId, date })
+      if (serviceId) {
+        params.set('service', String(serviceId))
+        params.set('language', language ?? 'uk')
+      }
+      const r = await fetch(`${apiBase}/booking/available-slots?${params}`)
       if (!r.ok) throw new Error(`Could not load slots (HTTP ${r.status})`)
       const data: { slots?: Slot[] } = await r.json()
 
       const uniqueSlots = Array.from(
         new Map((data.slots ?? []).map((slot) => [slot.start, slot])).values(),
       )
-      setSlots(uniqueSlots)
+      if (request === currentRequest.current) setSlots(uniqueSlots)
     } catch (e) {
-      setError(String(e))
+      if (request === currentRequest.current) setError(String(e))
     } finally {
-      setLoading(false)
+      if (request === currentRequest.current) setLoading(false)
     }
-  }, [apiBase])
+  }, [apiBase, language, serviceId])
 
   const reload = useCallback(async () => {
     if (lastQuery) await loadSlots(lastQuery.resourceId, lastQuery.date)
   }, [lastQuery, loadSlots])
 
-  return { resources, slots, loading, error, loadSlots, reload }
+  return { resources: service?.resources ?? resources, slots, loading, error, loadSlots, reload }
 }

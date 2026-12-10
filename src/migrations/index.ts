@@ -6,6 +6,8 @@ import * as migration_20261208_081152_shared_site_content from './20261208_08115
 import * as migration_20261208_164201_bilingual_platform_landing from './20261208_164201_bilingual_platform_landing';
 import * as migration_20261208_200236_localize_page_fields from './20261208_200236_localize_page_fields';
 import * as migration_20261209_151043_content_card_grids from './20261209_151043_content_card_grids';
+import * as migration_20261210_104818_service_catalog from './20261210_104818_service_catalog';
+import * as migration_20261210_130159_tenant_page_localization from './20261210_130159_tenant_page_localization';
 
 export const migrations = [
   {
@@ -46,6 +48,16 @@ export const migrations = [
   {
     up: migration_20261209_151043_content_card_grids.up,
     down: migration_20261209_151043_content_card_grids.down,
-    name: '20261209_151043_content_card_grids'
+    name: '20261209_151043_content_card_grids',
+  },
+  {
+    up: migration_20261210_104818_service_catalog.up,
+    down: migration_20261210_104818_service_catalog.down,
+    name: '20261210_104818_service_catalog',
+  },
+  {
+    up: migration_20261210_130159_tenant_page_localization.up,
+    down: migration_20261210_130159_tenant_page_localization.down,
+    name: '20261210_130159_tenant_page_localization'
   },
 ];

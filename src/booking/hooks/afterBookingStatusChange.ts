@@ -50,10 +50,13 @@ export const afterBookingStatusChange: CollectionAfterChangeHook<Booking> = asyn
     if (!customer?.email) return doc
 
     const status = statusLabels[doc.status]
+    const serviceName = doc.serviceSnapshot?.name
     await req.payload.sendEmail({
       to: customer.email,
       subject: `Booking ${status}`,
-      html: `<p>Your booking on <strong>${doc.startTime}</strong> is now: <strong>${status}</strong>.</p>`,
+      ...(serviceName
+        ? { text: `Your booking on ${doc.startTime} is now: ${status}.\nService: ${serviceName}` }
+        : { html: `<p>Your booking on <strong>${doc.startTime}</strong> is now: <strong>${status}</strong>.</p>` }),
     })
   } catch (err) {
     req.payload.logger.error({ err, bookingId: doc.id, tenantId }, 'Failed to send booking status email')

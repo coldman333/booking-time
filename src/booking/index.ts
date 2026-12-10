@@ -1,6 +1,7 @@
 import type { Config, Plugin } from 'payload'
 import { deepMergeSimple } from 'payload/shared'
 
+import { Services } from './collections/Services'
 import { Resources } from './collections/Resources'
 import { Schedules } from './collections/Schedules'
 import { Bookings } from './collections/Bookings'
@@ -67,6 +68,7 @@ const buildPlugin =
       config.collections = [
         ...incomingCollections,
         Resources,
+        Services,
         Schedules,
         bookingsCollection as typeof Bookings,
         Customers,

@@ -98,10 +98,10 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const decodedSlug = decodeURIComponent(slug)
   const { page, english, translated } = await getPlatformPage(decodedSlug)
   const metadata = await generateMeta({ doc: page })
-  if (!translated || !page) return metadata
+  if ((!translated && !english) || !page) return metadata
 
   const origin = getServerSideURL()
-  const ukURL = new URL(`/${decodedSlug}`, origin)
+  const ukURL = new URL(decodedSlug === 'home' ? '/' : `/${decodedSlug}`, origin)
   const enURL = new URL(`/en/${decodedSlug}`, origin)
   const canonical = english ? enURL : ukURL
   const title = page.meta?.title || page.title
@@ -109,7 +109,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   return {
     ...metadata,
     title,
-    alternates: { canonical: canonical.href, languages: { uk: ukURL.href, en: enURL.href } },
+    alternates: { canonical: canonical.href, languages: translated ? { uk: ukURL.href, en: enURL.href } : { en: enURL.href } },
     openGraph: { ...metadata.openGraph, title, url: canonical, locale: english ? 'en' : 'uk_UA' },
     ...(draft && { robots: { index: false, follow: false } }),
   }
@@ -117,9 +117,10 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
 
 const getPlatformPage = cache(async (slug: string) => {
   const english = (await headers()).get(platformPageLanguageHeader) === 'en'
-  const translatedPage = await queryPageBySlug(slug, 'en')
-  const translated = Boolean(translatedPage?.layout?.length)
-  const page = english ? (translated ? translatedPage : null) : await queryPageBySlug(slug, 'uk')
+  const [ukPage, enPage] = await Promise.all([queryPageBySlug(slug, 'uk'), queryPageBySlug(slug, 'en')])
+  const translatedPage = enPage?.layout?.length ? enPage : null
+  const translated = Boolean(ukPage && translatedPage)
+  const page = english ? translatedPage : ukPage
   return { page, english, translated }
 })
 

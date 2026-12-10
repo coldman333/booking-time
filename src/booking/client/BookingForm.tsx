@@ -7,6 +7,8 @@ import { bookingMessages, formatBookingTime } from './bookingMessages'
 interface BookingFormProps {
   selected: { start: string; end: string }
   language?: TenantLanguage
+  timeZone?: string
+  serviceName?: string
   email: string
   name: string
   phone: string
@@ -21,6 +23,8 @@ interface BookingFormProps {
 export const BookingForm = ({
   selected,
   language,
+  timeZone,
+  serviceName,
   email,
   name,
   phone,
@@ -36,8 +40,9 @@ export const BookingForm = ({
     <div className="p-6 border border-gray-200 rounded-lg bg-white shadow-sm max-w-md w-full">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <h3 className="text-lg font-semibold text-gray-800">
-          {messages.reserve} {formatBookingTime(selected.start, language)}
+          {messages.reserve} {formatBookingTime(selected.start, language, timeZone)}
         </h3>
+        {serviceName && <p className="text-sm text-gray-700">{messages.service} <strong>{serviceName}</strong></p>}
 
         <div className="flex flex-col gap-1">
           <input

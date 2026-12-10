@@ -132,6 +132,28 @@ export const Tenants: CollectionConfig = {
         { label: 'Suspended', value: 'suspended' },
       ],
     },
+    {
+      name: 'timeZone',
+      type: 'text',
+      defaultValue: 'Europe/Kyiv',
+      validate: (value: unknown) => {
+        try {
+          if (value == null) return true
+          if (typeof value !== 'string' || !value) return 'Enter an IANA time zone.'
+          new Intl.DateTimeFormat('en', { timeZone: value })
+          return true
+        } catch {
+          return 'Enter a valid IANA time zone.'
+        }
+      },
+    },
+    {
+      name: 'currency',
+      type: 'text',
+      defaultValue: 'UAH',
+      validate: (value: unknown) => value == null || typeof value === 'string' && /^[A-Z]{3}$/.test(value) &&
+        Intl.supportedValuesOf('currency').includes(value) || 'Enter a supported ISO currency code.',
+    },
     { name: 'tier', type: 'text', defaultValue: 'free' },
     {
       name: 'maxResources',

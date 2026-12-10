@@ -4,7 +4,8 @@ export const tenantLanguageHeader = 'x-booking-site-language'
 export const defaultTenantLanguage = 'uk'
 export const tenantPreviewPath = '/tenant-preview'
 export const tenantSitemapPath = '/tenant-sitemap.xml'
-export type TenantLanguage = 'uk' | 'en'
+export const tenantLanguages = ['uk', 'en'] as const
+export type TenantLanguage = (typeof tenantLanguages)[number]
 
 export function isTenantLanguage(value?: unknown): value is TenantLanguage {
   return value === 'uk' || value === 'en'

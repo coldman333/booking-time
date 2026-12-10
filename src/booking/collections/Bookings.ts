@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
+import { addMinutes } from 'date-fns'
 
 import { enforceTenant, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 
@@ -56,6 +57,20 @@ export const Bookings: CollectionConfig = {
       ],
     },
     {
+      name: 'serviceSnapshot',
+      type: 'group',
+      admin: { readOnly: true },
+      fields: [
+        { name: 'serviceId', type: 'number' },
+        { name: 'name', type: 'text' },
+        { name: 'price', type: 'number' },
+        { name: 'currency', type: 'text' },
+        { name: 'durationMinutes', type: 'number' },
+        { name: 'bufferMinutes', type: 'number' },
+      ],
+    },
+    { name: 'occupiedUntil', type: 'date', admin: { hidden: true } },
+    {
       name: 'status',
       type: 'select',
       required: true,
@@ -94,6 +109,17 @@ export const Bookings: CollectionConfig = {
         } else {
           data.createdBy = originalDoc.createdBy
         }
+        const snapshot = operation === 'create' ? req.context.bookingServiceSnapshot : originalDoc.serviceSnapshot
+        data.serviceSnapshot = snapshot ?? {}
+        const start = new Date(data.startTime ?? originalDoc?.startTime)
+        const end = snapshot?.durationMinutes
+          ? addMinutes(start, snapshot.durationMinutes)
+          : new Date(data.endTime ?? originalDoc?.endTime)
+        if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start) {
+          throw new APIError('Booking end must be after its start.', 400, undefined, true)
+        }
+        data.endTime = end.toISOString()
+        data.occupiedUntil = addMinutes(end, snapshot?.bufferMinutes ?? 0).toISOString()
         if (data.createdBy === 'admin') data.expiresAt = null
         return data
       },
@@ -102,7 +128,7 @@ export const Bookings: CollectionConfig = {
   indexes: [
     {
       fields: ['resource', 'startTime'],
-      unique: true,
+
     },
   ],
   timestamps: true,

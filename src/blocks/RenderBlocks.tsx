@@ -1,3 +1,4 @@
+import type { PublicTenant } from '@/site/resolvePublicTenant'
 import React, { Fragment } from 'react'
 
 import type { Page } from '@/payload-types'
@@ -11,6 +12,8 @@ import { ContentBlock } from '@/blocks/Content/Component'
 import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import { BookingBlock } from '@/blocks/BookingBlock/Component'
+
+import { ServiceCatalogComponent } from '@/blocks/ServiceCatalog/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -26,8 +29,9 @@ export const RenderBlocks: React.FC<{
   language?: TenantLanguage
   offer?: Page['publicOffer']
   bookingLead?: boolean
+  tenant?: PublicTenant
 }> = (props) => {
-  const { blocks, language, offer, bookingLead } = props
+  const { blocks, language, offer, bookingLead, tenant } = props
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
@@ -39,6 +43,10 @@ export const RenderBlocks: React.FC<{
 
           if (blockType === 'pricing') {
             return <PricingBlock key={block.id ?? index} {...block} language={language} offer={offer} />
+          }
+
+          if (blockType === 'serviceCatalog') {
+            return tenant ? <ServiceCatalogComponent key={block.id ?? index} {...block} tenant={tenant} language={language ?? 'uk'} /> : null
           }
 
           if (blockType === 'booking') {

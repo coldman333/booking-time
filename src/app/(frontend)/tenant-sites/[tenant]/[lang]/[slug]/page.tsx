@@ -6,7 +6,7 @@ import { cache, type CSSProperties } from 'react'
 import config from '@payload-config'
 
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
-import { isTenantLanguage, tenantPagePath, type TenantLanguage } from '@/site/sitePaths'
+import { isTenantLanguage, tenantLanguages, tenantPagePath, type TenantLanguage } from '@/site/sitePaths'
 import { tenantPreviewCookie, verifyTenantPreview } from '@/site/tenantPreview'
 import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
@@ -32,36 +32,42 @@ const getSitePage = cache(async (tenantSlug: string, language: string, slug: str
   const preview = claims && claims.language === language && claims.slug === slug ? claims : null
   const scope = { tenant: { equals: tenant.id }, slug: { equals: slug } }
   const published = { _status: { equals: 'published' } }
-  const req = { headers: new Headers(requestHeaders) }
 
   const { docs: [page] } = await payload.find({
     collection: 'pages',
     depth: 2,
     limit: 1,
+    locale: language,
+    fallbackLocale: false,
     draft: Boolean(preview),
     overrideAccess: false,
-    context: preview ? { tenantPreviewPage: preview.pageId } : undefined,
-    req,
+    context: preview ? { tenantPreviewPage: { id: preview.pageId, locale: language } } : undefined,
+    req: { headers: new Headers(requestHeaders) },
     where: {
       ...scope,
-      language: { equals: language },
       ...(preview ? { id: { equals: preview.pageId } } : published),
     },
   })
   if (!page) notFound()
 
-  const { docs: translations } = await payload.find({
-    collection: 'pages',
-    depth: 0,
-    limit: 2,
-    draft: false,
-    overrideAccess: false,
-    req,
-    select: { language: true },
-    where: { ...scope, ...published },
-  })
+  const translations = (await Promise.all(tenantLanguages.map(async (locale) => {
+    if (!preview && locale === language) return locale
+    const { docs } = await payload.find({
+      collection: 'pages',
+      depth: 0,
+      limit: 1,
+      locale,
+      fallbackLocale: false,
+      draft: false,
+      overrideAccess: false,
+      req: { headers: new Headers(requestHeaders) },
+      select: { slug: true },
+      where: { ...scope, ...published },
+    })
+    return docs.length ? locale : null
+  }))).filter((locale) => locale !== null)
 
-  return { page, tenant, origin, preview: Boolean(preview), translations }
+  return { page, tenant, origin, language, preview: Boolean(preview), translations }
 })
 
 const languageNames: Record<TenantLanguage, string> = { uk: 'Українська', en: 'English' }
@@ -72,8 +78,8 @@ async function resolvePage({ params }: Props) {
 }
 
 export default async function TenantPage(props: Props) {
-  const { page, tenant, preview, translations } = await resolvePage(props)
-  const { brand, contact, hero, layout, language, slug, title } = page
+  const { page, tenant, language, preview, translations } = await resolvePage(props)
+  const { brand, contact, hero, layout, slug, title } = page
   const brandName = brand?.name || tenant.name
   const logo = typeof brand?.logo === 'object' ? brand.logo : null
   const css = brand?.primaryColor ? { '--primary': brand.primaryColor } as CSSProperties : undefined
@@ -82,22 +88,22 @@ export default async function TenantPage(props: Props) {
     <div className={cn('min-h-screen bg-background text-foreground', tenantThemes.get(tenant.slug))} style={css}>
       <header className="relative z-10 border-b border-border bg-background">
         <div className="container flex flex-wrap items-center justify-between gap-4 py-4">
-          <a href={tenantPagePath(language ?? 'uk', 'home')} className="flex items-center gap-3 font-semibold">
+          <a href={tenantPagePath(language, 'home')} className="flex items-center gap-3 font-semibold">
             {logo?.url && <Media resource={logo} alt="" imgClassName="h-8 w-auto" />}
             <span>{brandName}</span>
           </a>
           {translations.length > 1 && (
             <nav aria-label={language === 'uk' ? 'Мова' : 'Language'} className="flex gap-3 text-sm">
-              {translations.map(({ language: translated }) => (
+              {translations.map((translated) => (
                 <a
                   key={translated}
-                  href={tenantPagePath(translated ?? 'uk', slug)}
-                  hrefLang={translated ?? undefined}
-                  lang={translated ?? undefined}
+                  href={tenantPagePath(translated, slug)}
+                  hrefLang={translated}
+                  lang={translated}
                   aria-current={translated === language ? 'page' : undefined}
                   className={translated === language ? 'font-semibold' : 'underline'}
                 >
-                  {isTenantLanguage(translated) ? languageNames[translated] : translated}
+                  {languageNames[translated]}
                 </a>
               ))}
             </nav>
@@ -115,7 +121,7 @@ export default async function TenantPage(props: Props) {
         ) : (
           <h1 className="container py-12 text-4xl font-bold">{title}</h1>
         )}
-        <RenderBlocks blocks={layout ?? []} language={language ?? undefined} />
+        <RenderBlocks blocks={layout ?? []} language={language} tenant={tenant} />
       </main>
       {(contact?.email || contact?.phone || contact?.address) && (
         <footer className="mt-12 border-t border-border">
@@ -131,13 +137,13 @@ export default async function TenantPage(props: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { page, tenant, origin, preview, translations } = await resolvePage(props)
+  const { page, tenant, origin, language, preview, translations } = await resolvePage(props)
   const title = page.meta?.title || page.title
   if (preview) {
     return { title, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: null, twitter: null }
   }
 
-  const url = new URL(tenantPagePath(page.language ?? 'uk', page.slug), origin)
+  const url = new URL(tenantPagePath(language, page.slug), origin).href
   const description = page.meta?.description || undefined
   const image = typeof page.meta?.image === 'object' && page.meta.image?.url
   return {
@@ -146,8 +152,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     metadataBase: origin,
     alternates: {
       canonical: url,
-      languages: Object.fromEntries(translations.map(({ language }) => [
-        language, new URL(tenantPagePath(language ?? 'uk', page.slug), origin),
+      languages: Object.fromEntries(translations.map((locale) => [
+        locale, new URL(tenantPagePath(locale, page.slug), origin).href,
       ])),
     },
     openGraph: {
@@ -155,7 +161,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description,
       url,
       siteName: page.brand?.name || tenant.name,
-      locale: page.language === 'uk' ? 'uk_UA' : 'en',
+      locale: language === 'uk' ? 'uk_UA' : 'en',
       ...(image ? { images: [new URL(image, origin)] } : {}),
     },
     twitter: null,

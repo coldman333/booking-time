@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import type { TenantLanguage } from '@/site/sitePaths'
 
+import { civilDate } from '../utils/civilTime'
+
 interface DatePickerSelectorProps {
   date: string;
   language?: TenantLanguage
+  timeZone?: string
   onPickDate: (d: string) => void;
 }
 
-export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, language = 'uk', onPickDate }) => {
+export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, language = 'uk', timeZone = 'UTC', onPickDate }) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
   const formatDate = (isoString: string) => {
@@ -15,11 +18,11 @@ export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, la
     return dateObj.toLocaleDateString(language, { day: 'numeric', month: 'long', timeZone: 'UTC' })
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = civilDate(new Date(), timeZone);
 
   const handlePrevDay = () => {
     const d = new Date(date);
-    d.setDate(d.getDate() - 1);
+    d.setUTCDate(d.getUTCDate() - 1);
     if (d.toISOString().slice(0, 10) >= today) {
       onPickDate(d.toISOString().slice(0, 10));
     }
@@ -27,7 +30,7 @@ export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, la
 
   const handleNextDay = () => {
     const d = new Date(date);
-    d.setDate(d.getDate() + 1);
+    d.setUTCDate(d.getUTCDate() + 1);
     onPickDate(d.toISOString().slice(0, 10));
   };
 
@@ -63,7 +66,7 @@ export const DatePickerSelector: React.FC<DatePickerSelectorProps> = ({ date, la
             min={today}
             value={date}
             onChange={(e) => {
-              onPickDate(e.target.value)
+              if (e.target.value) onPickDate(e.target.value)
               setShowCalendar(false)
             }}
             className="px-2 py-1 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"

@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getServerSideURL } from '@/utilities/getURL'
+import { tenantLanguages } from '@/site/sitePaths'
 
 const getPagesSitemap = unstable_cache(
   async () => {
@@ -22,8 +23,14 @@ const getPagesSitemap = unstable_cache(
       where: { ...platformContent, _status: { equals: 'published' } },
       select: { slug: true, updatedAt: true, layout: true },
     })
-    const [ukPages, enPages] = await Promise.all([findPages('uk'), findPages('en')])
-    const englishSlugs = new Set(enPages.docs.filter((page) => page.layout?.length).map(({ slug }) => slug))
+    const localizedPages = await Promise.all(tenantLanguages.map(async (locale) => {
+      const { docs } = await findPages(locale)
+      return docs.filter((page) => page.slug && (locale === 'uk' || page.layout?.length))
+        .map(({ slug, updatedAt }) => ({
+          loc: new URL(locale === 'en' ? `/en/${slug}` : slug === 'home' ? '/' : `/${slug}`, SITE_URL).href,
+          lastmod: updatedAt,
+        }))
+    }))
 
     const dateFallback = new Date().toISOString()
 
@@ -38,19 +45,7 @@ const getPagesSitemap = unstable_cache(
       },
     ]
 
-    const sitemap = ukPages.docs
-      ? ukPages.docs
-          .filter((page) => Boolean(page?.slug))
-          .flatMap((page) => {
-            const lastmod = page.updatedAt || dateFallback
-            const loc = page.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page.slug}`
-            return englishSlugs.has(page.slug)
-              ? [{ loc, lastmod }, { loc: `${SITE_URL}/en/${page.slug}`, lastmod }]
-              : [{ loc, lastmod }]
-          })
-      : []
-
-    return [...defaultSitemap, ...sitemap]
+    return [...defaultSitemap, ...localizedPages.flat()]
   },
   ['pages-sitemap'],
   {
