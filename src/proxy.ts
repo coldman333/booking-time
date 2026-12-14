@@ -8,6 +8,7 @@ import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
   tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
+  workspaceCalendarPath,
 } from '@/site/sitePaths'
 
 const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions'])
@@ -42,6 +43,16 @@ export async function proxy(request: NextRequest) {
   if (first === tenantSitePrefix || pathname === tenantSitemapPath || first === 'auth' || first === 'login') return notFound()
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
+  const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
+  if (pathname === workspaceCalendarPath || pathname === `/${workspaceLanguage}${workspaceCalendarPath}`) {
+    if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()
+    const payload = await getPayload({ config: payloadConfig })
+    const tenant = await resolvePublicTenant({ headers: request.headers, payload })
+    if (!tenant) return notFound()
+    requestHeaders.set(tenantRouteHeader, `${tenant.slug}/${workspaceLanguage}${workspaceCalendarPath}`)
+    requestHeaders.set(tenantLanguageHeader, workspaceLanguage)
+    return next()
+  }
   if (first === 'api') {
     if (admin) return next()
     if (platform) {

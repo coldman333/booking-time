@@ -4,6 +4,7 @@ export const tenantLanguageHeader = 'x-booking-site-language'
 export const defaultTenantLanguage = 'uk'
 export const tenantPreviewPath = '/tenant-preview'
 export const tenantSitemapPath = '/tenant-sitemap.xml'
+export const workspaceCalendarPath = '/workspace/calendar'
 export const tenantLanguages = ['uk', 'en'] as const
 export type TenantLanguage = (typeof tenantLanguages)[number]
 
@@ -18,6 +19,10 @@ export function isReservedSiteSegment(segment: string): boolean {
 export function tenantPagePath(language: TenantLanguage, slug: string): string {
   const prefix = language === defaultTenantLanguage ? '' : `/${language}`
   return `${prefix}${slug === 'home' ? '' : `/${slug}`}` || '/'
+}
+
+export function tenantWorkspacePath(language: TenantLanguage): string {
+  return language === defaultTenantLanguage ? workspaceCalendarPath : `/${language}${workspaceCalendarPath}`
 }
 
 export const platformPageLanguageHeader = 'x-booking-platform-language'
