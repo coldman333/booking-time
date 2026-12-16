@@ -11,23 +11,11 @@ const clockFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
 
-export const resources = [
-  { id: 'anna', name: 'Ганна Коваль', initials: 'ГК', tone: 'mint' },
-  { id: 'alex', name: 'Олександр Ільчук', initials: 'ОІ', tone: 'lilac' },
-  { id: 'maryna', name: 'Марина Шевченко', initials: 'МШ', tone: 'sky' },
-  { id: 'dmytro', name: 'Дмитро Савчук', initials: 'ДС', tone: 'sand' },
-] as const
-
-export const services = [
-  { id: 'face', resource: 'anna', duration: 60, price: 1200 },
-  { id: 'hair', resource: 'alex', duration: 60, price: 600 },
-  { id: 'nails', resource: 'maryna', duration: 60, price: 1000 },
-  { id: 'feet', resource: 'dmytro', duration: 60, price: 1200 },
-  { id: 'peel', resource: 'anna', duration: 60, price: 1000 },
-  { id: 'style', resource: 'alex', duration: 60, price: 800 },
-  { id: 'medical', resource: 'dmytro', duration: 60, price: 1300 },
-  { id: 'correction', resource: 'maryna', duration: 60, price: 900 },
-] as const
+export type DemoCalendarData = {
+  resources: { id: string; name: string }[]
+  services: { id: string; name: string; duration: number; price: number; resourceIDs: string[] }[]
+  currency: string
+}
 
 export const customers = [
   'Ірина Мельник', 'Андрій Кравчук', 'Софія Коваленко', 'Вікторія Дячук',
@@ -81,18 +69,26 @@ export function timeLabel(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-export function initialBookings(today: string, sampleNote: string): DemoBooking[] {
-  const starts = [540, 630, 720, 570, 870, 960, 900, 1050]
-  const day = services.map(({ id, resource, duration }, index): DemoBooking => ({
-    id: index + 1,
-    date: today,
-    resource,
-    service: id,
-    customer: customers[index].name,
-    start: starts[index],
-    end: starts[index] + duration,
-    status: [3, 4, 5, 7].includes(index) ? 'pending' : 'confirmed',
-    ...(index === 2 ? { note: sampleNote } : {}),
+export function initialBookings(today: string, { resources, services }: DemoCalendarData): DemoBooking[] {
+  if (!resources.length) return []
+
+  const sampleBooking = (id: number, date: string, resource: string, start: number): DemoBooking => {
+    const service = services.find((item) => item.duration <= 60 && item.resourceIDs.includes(resource))
+    return {
+      id,
+      date,
+      resource,
+      service: service?.id ?? '',
+      customer: customers[(id - 1) % customers.length].name,
+      start,
+      end: start + (service?.duration ?? step),
+      status: 'confirmed',
+    }
+  }
+  const starts = [540, 600, 660, 720, 840, 900, 960, 1020]
+  const day = starts.map((start, index) => ({
+    ...sampleBooking(index + 1, today, resources[index % resources.length].id, start),
+    status: index % 2 ? 'pending' as const : 'confirmed' as const,
   }))
   const tomorrow = moveDay(today, 1)
   const fullDay = tomorrow.startsWith(today.slice(0, 7)) ? tomorrow : moveDay(today, -1)
@@ -100,16 +96,9 @@ export function initialBookings(today: string, sampleNote: string): DemoBooking[
   const fullDayStarts = Array.from({ length: (closing - opening) / 60 }, (_, index) => opening + index * 60)
     .filter((start) => start < breakStart || start >= breakEnd)
   const fullDayBookings = resources.flatMap(({ id: resource }, resourceIndex) =>
-    fullDayStarts.map((start, slotIndex): DemoBooking => ({
-      id: 100 + resourceIndex * fullDayStarts.length + slotIndex,
-      date: fullDay,
-      resource,
-      service: services.find((service) => service.resource === resource)?.id ?? '',
-      customer: customers[(resourceIndex + slotIndex) % customers.length].name,
-      start,
-      end: start + 60,
-      status: 'confirmed',
-    })),
+    fullDayStarts.map((start, slotIndex) =>
+      sampleBooking(100 + resourceIndex * fullDayStarts.length + slotIndex, fullDay, resource, start),
+    ),
   )
 
   return [
@@ -123,9 +112,10 @@ export function initialBookings(today: string, sampleNote: string): DemoBooking[
   ]
 }
 
-export function getDailyLoad(bookings: DemoBooking[], resource: string) {
-  const capacity = (breakStart - opening + closing - breakEnd) * (resource ? 1 : resources.length)
+export function getDailyLoad(bookings: DemoBooking[], resource: string, resourceCount: number) {
+  const capacity = (breakStart - opening + closing - breakEnd) * (resource ? 1 : resourceCount)
   const minutesByDay = new Map<string, number>()
+  if (!capacity) return minutesByDay
 
   for (const booking of bookings) {
     if (booking.status === 'cancelled' || (resource && booking.resource !== resource)) continue

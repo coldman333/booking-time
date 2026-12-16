@@ -21,7 +21,7 @@ interface UseAvailableSlotsResult {
   reload: () => Promise<void>
 }
 
-export const useAvailableSlots = (apiBase: string, service?: { id: number; language?: string; resources: BookingResource[] }): UseAvailableSlotsResult => {
+export const useAvailableSlots = (apiBase: string, service?: { id: number; catalogID?: string; language?: string; resources: BookingResource[] }): UseAvailableSlotsResult => {
   const [resources, setResources] = useState<BookingResource[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(false)
@@ -29,6 +29,7 @@ export const useAvailableSlots = (apiBase: string, service?: { id: number; langu
   const [lastQuery, setLastQuery] = useState<{ resourceId: string; date: string } | null>(null)
 
   const serviceId = service?.id
+  const catalogID = service?.catalogID
   const language = service?.language
   const currentRequest = useRef(0)
 
@@ -51,6 +52,7 @@ export const useAvailableSlots = (apiBase: string, service?: { id: number; langu
       if (serviceId) {
         params.set('service', String(serviceId))
         params.set('language', language ?? 'uk')
+        if (catalogID) params.set('catalog', catalogID)
       }
       const r = await fetch(`${apiBase}/booking/available-slots?${params}`)
       if (!r.ok) throw new Error(`Could not load slots (HTTP ${r.status})`)
@@ -65,7 +67,7 @@ export const useAvailableSlots = (apiBase: string, service?: { id: number; langu
     } finally {
       if (request === currentRequest.current) setLoading(false)
     }
-  }, [apiBase, language, serviceId])
+  }, [apiBase, catalogID, language, serviceId])
 
   const reload = useCallback(async () => {
     if (lastQuery) await loadSlots(lastQuery.resourceId, lastQuery.date)

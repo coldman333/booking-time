@@ -13,7 +13,7 @@ import { InitTheme } from '@/providers/Theme/InitTheme'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { draftMode, headers } from 'next/headers'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
-import { isTenantLanguage, platformPageLanguageHeader, tenantLanguageHeader } from '@/site/sitePaths'
+import { isTenantLanguage, platformPageLanguageHeader, tenantLanguageHeader, workspaceHeader } from '@/site/sitePaths'
 
 import './globals.css'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -22,7 +22,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const requestHeaders = await headers()
   const host = normalizeHost(requestHeaders.get('host'))
   const isPlatform = Boolean(host && host === getPlatformHost())
-  const preview = isPlatform && (await draftMode()).isEnabled
+  const showPlatformChrome = isPlatform && requestHeaders.get(workspaceHeader) !== 'true'
+  const preview = showPlatformChrome && (await draftMode()).isEnabled
   const pageLanguage = requestHeaders.get(isPlatform ? platformPageLanguageHeader : tenantLanguageHeader)
   const lang = isTenantLanguage(pageLanguage) ? pageLanguage : 'en'
 
@@ -35,10 +36,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <Providers>
-          {isPlatform && <AdminBar adminBarProps={{ preview }} />}
-          {isPlatform && <div className="contents" data-platform-chrome><Header /></div>}
+          {showPlatformChrome && <AdminBar adminBarProps={{ preview }} />}
+          {showPlatformChrome && <div className="contents" data-platform-chrome><Header /></div>}
           {children}
-          {isPlatform && <div className="contents" data-platform-chrome><Footer /></div>}
+          {showPlatformChrome && <div className="contents" data-platform-chrome><Footer /></div>}
         </Providers>
       </body>
     </html>

@@ -12,15 +12,16 @@ export interface BookingWidgetProps {
   apiBase: string
   language?: TenantLanguage
   serviceId?: number
+  catalogID?: string
   serviceName?: string
   serviceResources?: BookingResource[]
   timeZone?: string
 }
 
-export const BookingWidget = ({ apiBase, language, serviceId, serviceName, serviceResources, timeZone }: BookingWidgetProps) => {
+export const BookingWidget = ({ apiBase, language, serviceId, catalogID, serviceName, serviceResources, timeZone }: BookingWidgetProps) => {
   const messages = bookingMessages[language ?? 'en']
   const { resources, slots, loading, loadSlots, reload, error: slotsError } = useAvailableSlots(
-    apiBase, serviceId ? { id: serviceId, language, resources: serviceResources ?? [] } : undefined,
+    apiBase, serviceId ? { id: serviceId, catalogID, language, resources: serviceResources ?? [] } : undefined,
   )
   const [error, setError] = useState<string | null>(null)
   const [selectedResourceId, setResourceId] = useState('')
@@ -65,6 +66,7 @@ export const BookingWidget = ({ apiBase, language, serviceId, serviceName, servi
           startTime: selected.start,
           endTime: selected.end,
           service: serviceId,
+          catalog: catalogID,
           language,
           customer: { email, name, phone },
         }),

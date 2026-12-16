@@ -1,5 +1,5 @@
 import { getRelationshipID } from '@/access/tenantAccess'
-import type { Service } from '@/payload-types'
+import type { Service, ServiceCatalogBlock } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 import type { Payload, PayloadRequest } from 'payload'
 
@@ -16,13 +16,16 @@ export function getCatalogResources(entry: Service, entries: Map<number, Service
   return inherited.filter((id) => own.includes(id))
 }
 
-export async function loadCatalog(payload: Payload, tenant: number, locale: TenantLanguage, req?: PayloadRequest) {
+export async function loadCatalog(
+  payload: Payload, tenant: number, locale: TenantLanguage, req?: PayloadRequest, overrideAccess = true,
+) {
   const { docs } = await payload.find({
     collection: 'services',
     depth: 0,
     locale,
     pagination: false,
     req,
+    overrideAccess,
     sort: ['sortOrder', 'id'],
     where: { tenant: { equals: tenant }, active: { equals: true } },
   })
@@ -30,8 +33,9 @@ export async function loadCatalog(payload: Payload, tenant: number, locale: Tena
 }
 
 export interface CatalogItem {
-  id: number
-  parent?: number
+  id: string | number
+  serviceId?: number
+  parent?: string | number
   name: string
   description?: string | null
   price?: number | null
@@ -40,7 +44,13 @@ export interface CatalogItem {
   resources: { id: number; name: string }[]
 }
 
-export async function getPublicCatalog(payload: Payload, tenant: number, locale: TenantLanguage): Promise<CatalogItem[]> {
+export async function getPublicCatalog(
+  payload: Payload,
+  tenant: number,
+  locale: TenantLanguage,
+  block: ServiceCatalogBlock,
+): Promise<CatalogItem[]> {
+  if (!block.groups?.length) return []
   const [entries, { docs }] = await Promise.all([
     loadCatalog(payload, tenant, locale),
     payload.find({
@@ -49,19 +59,42 @@ export async function getPublicCatalog(payload: Payload, tenant: number, locale:
       sort: 'name',
     }),
   ])
-  return [...entries.values()].flatMap((entry) => {
-    const allowed = getCatalogResources(entry, entries)
-    if (!allowed) return []
+  function displayService(
+    row: { service?: Service | number | null; price?: number | null },
+    level: Service['level'],
+    parent?: CatalogItem['id'],
+  ): CatalogItem | undefined {
+    const id = getRelationshipID(row.service)
+    const entry = id === undefined ? undefined : entries.get(id)
+    if (!entry || entry.level !== level) return
+    const allowed = getCatalogResources(entry, entries) ?? []
     const resources = docs.filter(({ id }) => allowed.includes(id)).map(({ id, name }) => ({ id, name }))
-    return [{
+    return {
       id: entry.id,
-      parent: getRelationshipID(entry.parent),
+      serviceId: entry.id,
+      parent,
       name: entry.name,
       description: entry.description,
-      price: entry.price,
+      price: row.price,
       durationMinutes: entry.durationMinutes,
-      bookable: Boolean(entry.bookable && entry.price != null && entry.durationMinutes && resources.length),
+      bookable: Boolean(entry.bookable && entry.durationMinutes && resources.length),
       resources,
-    }]
+    }
+  }
+
+  return block.groups.flatMap((group, index) => {
+    const groupEntry = displayService(group, 'group')
+    const groupID = group.id ?? `group-${index}`
+    const heading: CatalogItem = {
+      bookable: false, resources: [], ...groupEntry, id: groupID, name: group.name,
+    }
+    const services = (group.services ?? []).flatMap((row) => {
+      const service = displayService(row, 'service', groupID)
+      if (!service) return []
+      const subservices = (row.subservices ?? []).flatMap((subrow) =>
+        displayService(subrow, 'subservice', service.id) ?? [])
+      return [service, ...subservices]
+    })
+    return [heading, ...services]
   })
 }

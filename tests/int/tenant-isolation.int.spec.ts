@@ -13,6 +13,7 @@ import { hashAccessCode } from '@/booking/utils/tokens'
 import { expirePendingBookingsTask } from '@/booking/jobs/expirePendingBookings'
 import BookingListWidget from '@/booking/admin/widgets/BookingList'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { ServiceCatalogBlock } from '@/payload-types'
 
 let payload: Payload
 let tenantA: number
@@ -70,13 +71,21 @@ describe('tenant isolation', () => {
 
   afterAll(async () => {
     if (!payload) return
-    for (const collection of ['bookings', 'services', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
+    for (const collection of ['pages', 'bookings', 'services', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
       await payload.delete({ collection, where: { tenant: { in: [tenantA, tenantB].filter(Boolean) } } })
     }
     await payload.delete({ collection: 'users', where: { email: { in: [`admin-a-${suffix}@example.com`, `admin-b-${suffix}@example.com`, `staff-a-${suffix}@example.com`, `mixed-${suffix}@example.com`, `super-${suffix}@example.com`] } } })
     await payload.delete({ collection: 'tenants', where: { id: { in: [tenantA, tenantB].filter(Boolean) } } })
     await payload.db.destroy?.()
   }, 60_000)
+
+  it('allows Payload Admin access only to organization administrators and platform administrators', async () => {
+    const canAccessAdmin = payload.collections.users.config.access.admin!
+    expect(await canAccessAdmin({ req: staffA })).toBe(false)
+    for (const req of [adminA, adminB, mixed, superAdmin]) {
+      expect(await canAccessAdmin({ req })).toBe(true)
+    }
+  })
 
   it('keeps identical customer emails and booking times independent', async () => {
     expect(customerA).not.toBe(customerB)
@@ -316,7 +325,45 @@ describe('tenant isolation', () => {
       collection: 'services', id: entryA.id, locale: 'en', req: adminA, overrideAccess: false,
       data: { name: 'Service A', description: 'Description' },
     })
-    const catalog = await getPublicCatalog(payload, tenantA, 'en')
+    const unlisted = await createEntry(adminA, {
+      tenant: tenantA, name: 'Unlisted', parent: a.id, level: 'service',
+      durationMinutes: 15, bookable: true, active: true,
+    })
+    const blockA: ServiceCatalogBlock = {
+      blockType: 'serviceCatalog',
+      groups: [
+        { name: 'Extras' },
+        { name: 'Workshop', service: a.id, services: [
+          { service: entryA.id, price: 850, subservices: [{ service: subservice.id }] },
+        ] },
+      ],
+    }
+    const blockB: ServiceCatalogBlock = {
+      blockType: 'serviceCatalog',
+      groups: [{ name: 'Workshop B', services: [{ service: entryB.id, price: 450 }] }],
+    }
+    const pageA = await payload.create({
+      collection: 'pages', locale: 'uk', req: adminA, overrideAccess: false, draft: false,
+      data: { tenant: tenantA, title: 'Каталог А', slug: 'catalog', hero: { type: 'none' }, layout: [blockA], _status: 'published' },
+    })
+    await payload.update({
+      collection: 'pages', id: pageA.id, locale: 'en', req: adminA, overrideAccess: false, draft: false,
+      data: { title: 'Catalog A', layout: [blockA], _status: 'published' },
+    })
+    await payload.create({
+      collection: 'pages', locale: 'uk', req: adminB, overrideAccess: false, draft: false,
+      data: { tenant: tenantB, title: 'Catalog B', slug: 'catalog', hero: { type: 'none' }, layout: [blockB], _status: 'published' },
+    })
+    await expect(payload.update({
+      collection: 'pages', id: pageA.id, locale: 'en', req: adminA, overrideAccess: false,
+      data: { layout: [blockB] },
+    })).rejects.toThrow()
+    await payload.update({
+      collection: 'pages', id: pageA.id, locale: 'en', req: adminA, overrideAccess: false, draft: true,
+      data: { layout: [{ ...blockA, groups: [{ name: 'Draft', services: [{ service: entryA.id, price: 1 }] }] }], _status: 'draft' },
+    })
+    const catalog = await getPublicCatalog(payload, tenantA, 'en', blockA)
+    expect(catalog.map(({ name }) => name)).toEqual(['Extras', 'Workshop', 'Service A', 'Варіант А'])
     expect(catalog).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: entryA.id, name: 'Service A', resources: [{ id: resourceA, name: 'Zone A' }] }),
       expect.objectContaining({ id: subservice.id, parent: entryA.id, bookable: true }),
@@ -331,9 +378,9 @@ describe('tenant isolation', () => {
     const slugB = `b-${suffix}`
     const slots = async (slug: string, resource: number, service: number, language: string, date: string) =>
       availableSlotsEndpoint.handler(await request(slug, `http://localhost/api/booking/available-slots?resource=${resource}&service=${service}&language=${language}&date=${date}`))
-    const book = async (slug: string, resource: number, service: number, startTime: string, language = 'en') =>
+    const book = async (slug: string, resource: number, service: number, startTime: string, language = 'en', catalog?: string) =>
       createBookingEndpoint.handler(await request(slug, 'http://localhost/api/booking', {
-        resource, service, startTime, language, endTime: '2030-01-10T19:01:00Z',
+        resource, service, startTime, language, catalog, endTime: '2030-01-10T19:01:00Z',
         serviceSnapshot: { price: 1 }, customer: { email },
       }))
     const day = '2030-01-10'
@@ -345,6 +392,7 @@ describe('tenant isolation', () => {
     // 23:00 tenant-local would finish after the 23:30 closing time.
     expect(english.slots.map((slot: { start: string }) => slot.start)).not.toContain(`${day}T21:00:00.000Z`)
     expect((await slots(slugA, resourceA, entryB.id, 'uk', day)).status).toBe(404)
+    expect((await slots(slugA, resourceA, unlisted.id, 'uk', day)).status).toBe(404)
     expect((await book(slugA, resourceB, entryA.id, start)).status).toBe(404)
 
     const first = await book(slugA, resourceA, entryA.id, start)
@@ -352,7 +400,7 @@ describe('tenant isolation', () => {
     const { booking } = await first.json()
     expect(booking).toMatchObject({
       endTime: `${day}T19:45:00.000Z`, occupiedUntil: `${day}T20:00:00.000Z`,
-      serviceSnapshot: { name: 'Service A', price: 90000, currency: 'UAH', durationMinutes: 45, bufferMinutes: 15 },
+      serviceSnapshot: { serviceId: entryA.id, name: 'Service A', price: 85000, currency: 'UAH', durationMinutes: 45, bufferMinutes: 15 },
     })
     expect((await book(slugA, resourceA, subservice.id, next)).status).toBe(409)
     expect((await book(slugB, resourceB, entryB.id, start, 'uk')).status).toBe(201)
@@ -383,13 +431,35 @@ describe('tenant isolation', () => {
     }
     const historical = await payload.findByID({ collection: 'bookings', id: booking.id, depth: 0 })
     expect(historical.serviceSnapshot).toEqual(booking.serviceSnapshot)
-    expect((await book(slugA, resourceA, subservice.id, start)).status).toBe(201)
+    const withoutPrice = await book(slugA, resourceA, subservice.id, start)
+    expect(withoutPrice.status).toBe(201)
+    expect((await withoutPrice.json()).booking.serviceSnapshot).toMatchObject({ serviceId: subservice.id, price: null })
 
     const { docs: [schedule] } = await payload.find({ collection: 'schedules', where: { resource: { equals: resourceA } } })
     await payload.update({ collection: 'schedules', id: schedule.id, data: {
       exceptions: [{ type: 'blocked', date: '2030-01-12T00:00:00.000Z' }],
     } })
     expect(await (await slots(slugA, resourceA, entryA.id, 'uk', '2030-01-12')).json()).toEqual({ slots: [] })
+
+    const otherPage = await payload.create({
+      collection: 'pages', locale: 'en', req: adminA, overrideAccess: false, draft: false,
+      data: {
+        tenant: tenantA, title: 'Workshop menu', slug: 'workshop-menu', hero: { type: 'none' }, _status: 'published',
+        layout: [{ blockType: 'serviceCatalog', groups: [
+          { name: 'Workshop', services: [{ service: unlisted.id }, { service: entryA.id, price: 275 }] },
+          { name: 'Extras' },
+        ] }],
+      },
+    })
+    const otherBlock = otherPage.layout[0] as ServiceCatalogBlock
+    expect(otherBlock.groups?.map(({ name }) => name)).toEqual(['Workshop', 'Extras'])
+    expect(otherBlock.groups?.[0].services?.map(({ price }) => price)).toEqual([null, 275])
+    expect(otherBlock.id).toBeTruthy()
+    const otherStart = '2030-01-13T19:00:00.000Z'
+    expect((await book(slugA, resourceA, entryA.id, otherStart)).status).toBe(404)
+    const otherBooking = await book(slugA, resourceA, entryA.id, otherStart, 'en', otherBlock.id ?? undefined)
+    expect(otherBooking.status).toBe(201)
+    expect((await otherBooking.json()).booking.serviceSnapshot).toMatchObject({ serviceId: entryA.id, price: 27500 })
   }, 60_000)
 
   it('applies each tenant expiry setting without expiring future bookings', async () => {

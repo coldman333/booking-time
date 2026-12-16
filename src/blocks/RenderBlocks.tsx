@@ -27,26 +27,35 @@ const blockComponents = {
 export const RenderBlocks: React.FC<{
   blocks: Page['layout'][0][]
   language?: TenantLanguage
-  offer?: Page['publicOffer']
   bookingLead?: boolean
+  pricingAnchor?: string
+  pricingLeadHref?: string
   tenant?: PublicTenant
+  preview?: boolean
 }> = (props) => {
-  const { blocks, language, offer, bookingLead, tenant } = props
+  const { blocks, language, bookingLead, pricingAnchor, pricingLeadHref, tenant, preview } = props
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
   if (hasBlocks) {
+    const leadHref = pricingLeadHref ?? (blocks.some((block) => block.blockType === 'formBlock' && block.blockName === 'lead')
+      ? '#lead'
+      : `${language === 'en' ? '/en' : ''}/booking#lead`)
+    const firstPricing = blocks.findIndex((block) => block.blockType === 'pricing')
     return (
       <Fragment>
         {blocks.map((block, index) => {
           const { blockType } = block
 
           if (blockType === 'pricing') {
-            return <PricingBlock key={block.id ?? index} {...block} language={language} offer={offer} />
+            return tenant ? null : (
+              <PricingBlock key={block.id ?? index} {...block} language={language}
+                anchor={pricingAnchor ?? (index === firstPricing ? 'pricing' : `pricing-${block.id ?? index}`)} leadHref={leadHref} />
+            )
           }
 
           if (blockType === 'serviceCatalog') {
-            return tenant ? <ServiceCatalogComponent key={block.id ?? index} {...block} tenant={tenant} language={language ?? 'uk'} /> : null
+            return tenant ? <ServiceCatalogComponent key={block.id ?? index} {...block} tenant={tenant} language={language ?? 'uk'} preview={preview} /> : null
           }
 
           if (blockType === 'booking') {

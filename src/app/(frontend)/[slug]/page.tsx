@@ -87,7 +87,7 @@ export default async function Page({ params: paramsPromise }: Args) {
         </nav>
       )}
       <RenderHero {...hero} />
-      <RenderBlocks blocks={layout ?? []} offer={page.publicOffer} language={language} />
+      <RenderBlocks blocks={layout ?? []} language={language} />
     </article>
   )
 }

@@ -1,5 +1,5 @@
 import { addDays, addMinutes, isAfter, isBefore, parse, setHours, setMinutes, startOfDay } from 'date-fns'
-import type { ScheduleException, WeeklyHour } from '../types'
+import type { ScheduleLike } from './generateAvailableSlots'
 
 const timeToMinutes = (time: string): number => {
   const [h, m] = time.split(':').map(Number)
@@ -16,12 +16,9 @@ const dayOfWeek = (date: Date): number => {
   return js === 0 ? 7 : js
 }
 
-export interface ScheduleForExpiry {
-  weeklyHours?: WeeklyHour[]
-  exceptions?: ScheduleException[]
-}
+export type ScheduleForExpiry = Pick<ScheduleLike, 'weeklyHours' | 'exceptions'>
 
-const getException = (exceptions: ScheduleException[] | undefined, day: Date) => {
+const getException = (exceptions: ScheduleForExpiry['exceptions'], day: Date) => {
   if (!exceptions) return null
   const target = formatLocal(day)
   return exceptions.find((e) => e.date === target) ?? null

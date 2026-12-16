@@ -6,13 +6,14 @@ import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import { defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, tenantLanguages } from '@/site/sitePaths'
 import { getTenantPreviewPageID, keepSiteOwner, readSiteContent, siteTenantField } from '@/access/siteAccess'
 import { siteContentReferences } from './hooks/siteContentReferences'
+import { validateCatalogBlocks } from './hooks/validateCatalogBlocks'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { FAQ } from '@/blocks/FAQ/config'
-import { Pricing, publicOffer } from '@/blocks/Pricing/config'
+import { Pricing, legacyPublicOffer } from '@/blocks/Pricing/config'
 import { ServiceCatalog } from '@/blocks/ServiceCatalog/config'
 import { BookingBlock } from '@/blocks/BookingBlock/config'
 import { hero } from '@/heros/config'
@@ -54,6 +55,7 @@ const validateSiteFields: CollectionBeforeChangeHook = async ({ data, operation,
   if (blocks.some(({ blockType }) => blockType === 'archive' || blockType === 'formBlock')) {
     throw new APIError('Use organization site blocks on this page.', 400)
   }
+  await validateCatalogBlocks(req, tenant, blocks)
 
   const media = [
     data.brand?.logo,
@@ -185,6 +187,9 @@ export const Pages: CollectionConfig<'pages'> = {
               type: 'blocks',
               localized: true,
               blocks: pageBlocks,
+              filterOptions: ({ data }) => pageBlocks
+                .filter(({ slug }) => slug !== Pricing.slug || !getRelationshipID(data.tenant))
+                .map(({ slug }) => slug),
               required: true,
               admin: {
                 initCollapsed: true,
@@ -253,10 +258,15 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
-    publicOffer,
+    legacyPublicOffer,
     slugField({ disableUnique: true }),
   ],
   hooks: {
+    afterRead: [({ doc }) => {
+      // Payload can rebuild empty nested groups while resolving defaults.
+      delete doc.publicOffer
+      return doc
+    }],
     afterChange: [revalidatePage],
     beforeOperation: [async ({ args, operation, req }) => {
       if (operation !== 'read' || args.overrideAccess || !args.draft || getTenantPreviewPageID(req) !== undefined) return

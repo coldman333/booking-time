@@ -129,6 +129,8 @@
 .title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
 .title h1 { font-size: clamp(25px, 2.2vw, 36px); font-weight: 760; letter-spacing: -.055em; line-height: 1.12; }
 .title > span { color: var(--muted); font-size: 12px; }
+.title > div, .title form, .title form label { min-width: 0; max-width: 100%; }
+.title form select { max-width: min(16rem, 100%); text-overflow: ellipsis; }
 .toolbar, .dateControls { display: flex; align-items: center; gap: 8px; }
 .toolbar { flex-wrap: wrap; gap: 12px; }
 .dateControl, .resourceFilter, .mode {
@@ -193,7 +195,7 @@
 
 .axis, .column {
   position: relative;
-  height: calc(var(--hour) * 12);
+  height: calc(var(--hour) * var(--hours, 12));
   border-right: 1px solid var(--rule);
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hour) - 1px), var(--rule) calc(var(--hour) - 1px) var(--hour));
 }
@@ -349,3 +351,31 @@
   .listItem .booking { position: relative; top: auto; inset-inline: auto; height: auto; min-height: 48px; }
   .listItem .booking > span { font-size: 11px; }
 }
+
+.column[data-live='true'] { background-color: #f0f2f8; }
+.column[data-live='true'] .slot { z-index: 1; }
+.working {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--hour) * var(--start));
+  height: calc(var(--hour) * var(--length));
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hour) - 1px), var(--rule) calc(var(--hour) - 1px) var(--hour));
+  background-position-y: calc(var(--hour) * var(--start) * -1);
+  pointer-events: none;
+}
+.booking[data-status='rejected'], .booking[data-status='expired'] { background: #edf0f5; z-index: 1; }
+.status[data-status='rejected'], .status[data-status='expired'] { color: #404a64; background: #e6e9f2; }
+.notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 16px; color: var(--muted); font-size: 14px; }
+.details dd { overflow-wrap: anywhere; }
+.details dd small { display: block; color: var(--muted); }
+.details dd button { text-decoration: underline; }
+.detailError { color: #a8253e; padding: 8px 15px; font-size: 13px; }
+.customerActions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
+.formStatus { color: var(--muted); font-size: 13px; }
+.formDateControls .dateControl { min-width: 0; display: flex; }
+.formDateControls .dateControl span { overflow: hidden; text-overflow: ellipsis; }
+.matches > p { padding: 7px 9px; }
+.matches > p button, .formSlots p button { display: inline; padding: 0; text-decoration: underline; }
+
+.formSlotGrid .liveSlot { height: auto; min-height: 32px; white-space: normal; }

@@ -108,8 +108,8 @@ export const Services: CollectionConfig = {
           const inherited = (group?.resources ?? []).map(getRelationshipID)
           const own = values.level === 'subservice' ? (parent?.resources ?? []).map(getRelationshipID) : resourceIDs
           const allowed = values.level === 'group' ? resourceIDs : own.length ? own.filter((id) => inherited.includes(id)) : inherited
-          if (values.price == null || !values.durationMinutes || !allowed.length) {
-            throw new APIError('Set a price, duration and at least one available resource.', 400, undefined, true)
+          if (!values.durationMinutes || !allowed.length) {
+            throw new APIError('Set a duration and at least one available resource.', 400, undefined, true)
           }
         }
         return data

@@ -9,22 +9,23 @@ import type { TenantLanguage } from '@/site/sitePaths'
 import { CatalogView } from './CatalogView'
 
 export async function ServiceCatalogComponent({
-  title, intro, showBooking, tenant, language,
-}: ServiceCatalogBlock & { tenant: PublicTenant; language: TenantLanguage }) {
+  tenant, language, preview, ...block
+}: ServiceCatalogBlock & { tenant: PublicTenant; language: TenantLanguage; preview?: boolean }) {
+  const { title, intro, showBooking } = block
   const payload = await getPayload({ config })
-  const catalog = await getPublicCatalog(payload, tenant.id, language)
+  const catalog = await getPublicCatalog(payload, tenant.id, language, block)
   const money = new Intl.NumberFormat(language, { style: 'currency', currency: tenant.currency ?? 'UAH' })
-  const minorUnits = 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2)
   const entries = catalog.map(({ price, ...entry }) => ({
     ...entry,
-    priceLabel: price == null ? undefined : money.format(price / minorUnits),
+    priceLabel: price != null && price > 0 ? money.format(price) : undefined,
   }))
   return (
     <CatalogView
       entries={entries}
+      catalogID={block.id ?? undefined}
       intro={intro}
       language={language}
-      showBooking={showBooking !== false}
+      showBooking={!preview && showBooking !== false}
       timeZone={tenant.timeZone ?? 'Europe/Kyiv'}
       title={title}
     />

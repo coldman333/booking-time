@@ -14,9 +14,10 @@ const copy = {
 }
 
 type DisplayEntry = Omit<CatalogItem, 'price'> & { priceLabel?: string }
-type Selection = { entry: DisplayEntry; groupId: number }
+type Selection = { entry: DisplayEntry; groupId: CatalogItem['id'] }
 
-export function CatalogView({ entries, intro, language, showBooking, timeZone, title }: {
+export function CatalogView({ catalogID, entries, intro, language, showBooking, timeZone, title }: {
+  catalogID?: string
   entries: DisplayEntry[]
   intro?: string | null
   language: TenantLanguage
@@ -43,7 +44,7 @@ export function CatalogView({ entries, intro, language, showBooking, timeZone, t
     trigger.current?.focus()
   }
 
-  function row(entry: DisplayEntry, groupId: number, isHeading = false) {
+  function row(entry: DisplayEntry, groupId: CatalogItem['id'], isHeading = false) {
     const Meta = isHeading ? 'span' : 'strong'
     const details = (
       <>
@@ -57,7 +58,7 @@ export function CatalogView({ entries, intro, language, showBooking, timeZone, t
         </span>
       </>
     )
-    if (!showBooking || !entry.bookable) return <span className={styles.row}>{details}</span>
+    if (!showBooking || !entry.bookable || !entry.serviceId) return <span className={styles.row}>{details}</span>
     const expanded = selection?.entry.id === entry.id
     return (
       <button
@@ -130,7 +131,8 @@ export function CatalogView({ entries, intro, language, showBooking, timeZone, t
                     key={opened.entry.id}
                     apiBase="/api"
                     language={language}
-                    serviceId={opened.entry.id}
+                    serviceId={opened.entry.serviceId}
+                    catalogID={catalogID}
                     serviceName={opened.entry.name}
                     serviceResources={opened.entry.resources}
                     timeZone={timeZone}

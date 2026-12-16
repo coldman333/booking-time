@@ -14,10 +14,12 @@ import { BookingForm } from './DemoBookingForm'
 import { MiniCalendar } from './MiniCalendar'
 import {
   breakEnd, breakStart, closing, dateLabel, getDailyLoad, getDemoClock, getWeek, initialBookings, isPastSlot,
-  moveDay, opening, resources, services, step, timeLabel, type DemoBooking, type DemoClock, type Position,
+  moveDay, opening, step, timeLabel, type DemoCalendarData, type DemoClock, type Position,
 } from './demoCalendar'
+import { LiveBookingForm } from './LiveBookingForm'
+import { useLiveCalendar, type CalendarBooking, type CalendarResource, type LiveWorkspace } from './liveCalendar'
 import styles from './calendar.module.css'
-import { workspaceMessages, type WorkspaceMessages } from './workspaceMessages'
+import { workspaceLiveMessages, workspaceMessages, type WorkspaceMessages } from './workspaceMessages'
 
 const navigation = [
   { Icon: List },
@@ -26,13 +28,14 @@ const navigation = [
   { Icon: CalendarDays },
   { Icon: Settings },
 ]
-const hours = Array.from({ length: (closing - opening) / 60 + 1 }, (_, index) => opening + 60 * index)
-const times = Array.from({ length: (closing - opening) / step }, (_, index) => opening + step * index)
-const priceLabel = (price: number, copy: WorkspaceMessages) =>
-  `${new Intl.NumberFormat(copy.locale).format(price)} ${copy.currency}`
+const resourceTones = ['mint', 'lilac', 'sky', 'sand']
 type Mode = 'day' | 'week'
 type Column = { date: string; resource: string }
-type FormState = { position: Position; booking?: DemoBooking }
+type FormState = { position: Position; booking?: CalendarBooking }
+
+function bookingService(booking: CalendarBooking, copy: WorkspaceMessages) {
+  return { name: booking.serviceName ?? copy.noService, price: booking.priceLabel }
+}
 
 export function CalendarDialog({ title, close, children, closeLabel }: { title: string; close: () => void; children: ReactNode; closeLabel: string }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -53,16 +56,18 @@ export function CalendarDialog({ title, close, children, closeLabel }: { title: 
   )
 }
 
-function BookingCard({ booking, active, select, copy }: { booking: DemoBooking; active: boolean; select: () => void; copy: WorkspaceMessages }) {
-  const service = services.find(({ id }) => id === booking.service)
-  const resource = resources.find(({ id }) => id === booking.resource)
+function BookingCard({ booking, active, select, copy, resource, gridStart }: {
+  booking: CalendarBooking; active: boolean; select: () => void; copy: WorkspaceMessages
+  resource?: CalendarResource; gridStart: number
+}) {
+  const service = bookingService(booking, copy)
   const StatusIcon = booking.status === 'confirmed' ? CircleCheck : booking.status === 'pending' ? CalendarDays : X
 
   return (
     <button
       type="button"
       className={styles.booking}
-      style={{ '--start': (booking.start - opening) / 60, '--length': (booking.end - booking.start) / 60 } as CSSProperties}
+      style={{ '--start': (booking.start - gridStart) / 60, '--length': (booking.end - booking.start) / 60 } as CSSProperties}
       data-tone={resource?.tone}
       data-status={booking.status}
       data-compact={booking.end - booking.start < 45}
@@ -73,21 +78,22 @@ function BookingCard({ booking, active, select, copy }: { booking: DemoBooking; 
       <span>{timeLabel(booking.start)}–{timeLabel(booking.end)} <StatusIcon aria-hidden="true" /></span>
       <strong>{booking.customer}</strong>
       <span className={styles.bookingService}>
-        <span>{service ? copy.services[service.id] : copy.noService}</span>
-        {service && <span>{priceLabel(service.price, copy)}</span>}
+        <span>{service.name}</span>
+        {service.price && <span>{service.price}</span>}
       </span>
     </button>
   )
 }
 
-function Details({ booking, reschedule, setStatus, copy }: {
-  booking: DemoBooking
+function Details({ booking, reschedule, setStatus, copy, resource, live }: {
+  booking: CalendarBooking
+  resource?: CalendarResource
+  live?: Pick<LiveWorkspace, 'contact' | 'detailStatus' | 'retryDetails' | 'busy' | 'writeError' | 'copy'>
   reschedule: () => void
   setStatus: (status: 'confirmed' | 'cancelled') => void
   copy: WorkspaceMessages
 }) {
-  const service = services.find(({ id }) => id === booking.service)
-  const resource = resources.find(({ id }) => id === booking.resource)
+  const service = bookingService(booking, copy)
   const [confirmCancel, setConfirmCancel] = useState(false)
 
   return (
@@ -98,27 +104,33 @@ function Details({ booking, reschedule, setStatus, copy }: {
           {copy.status[booking.status]}
         </span>
         <dl>
-          <div><UserRound /><dt>{copy.customer}</dt><dd>{booking.customer}</dd></div>
-          <div><Layers /><dt>{copy.service}</dt><dd>{service ? copy.services[service.id] : copy.noService}</dd></div>
+          <div><UserRound /><dt>{copy.customer}</dt><dd>{booking.customer}
+            {live?.contact?.email && <small>{live.contact.email}</small>}
+            {live?.contact?.phone && <small>{live.contact.phone}</small>}
+            {live?.detailStatus === 'loading' && <small role="status">{live.copy.loading}</small>}
+            {live?.detailStatus === 'error' && <small>{live.copy.detailsFailed} <button type="button" onClick={live.retryDetails}>{live.copy.retry}</button></small>}
+          </dd></div>
+          <div><Layers /><dt>{copy.service}</dt><dd>{service.name}</dd></div>
           <div><CalendarDays /><dt>{copy.dateTime}</dt><dd>{dateLabel(booking.date, { dateStyle: 'long' }, copy.locale)}, {timeLabel(booking.start)}–{timeLabel(booking.end)}</dd></div>
           <div><UserRound /><dt>{copy.resource}</dt><dd>{resource?.name}</dd></div>
-          {service && <div><Tag /><dt>{copy.price}</dt><dd>{priceLabel(service.price, copy)}</dd></div>}
+          {service.price && <div><Tag /><dt>{copy.price}</dt><dd>{service.price}</dd></div>}
         </dl>
         {booking.note && <p><span>{copy.note}</span>{booking.note}</p>}
       </div>
-      {booking.status !== 'cancelled' && (
+      {live?.writeError && <p className={styles.detailError} role="alert">{live.writeError}</p>}
+      {(booking.status === 'pending' || booking.status === 'confirmed') && (
         <div className={styles.actions}>
           {confirmCancel ? (
             <>
-              <span role="status">{copy.askCancel}</span>
+              <span role="status">{live?.copy.askCancel ?? copy.askCancel}</span>
               <Button variant="outline" onClick={() => setConfirmCancel(false)}>{copy.back}</Button>
-              <Button variant="destructive" onClick={() => setStatus('cancelled')}>{copy.confirmCancel}</Button>
+              <Button variant="destructive" disabled={live?.busy} onClick={() => setStatus('cancelled')}>{copy.confirmCancel}</Button>
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={reschedule}><CalendarRange />{copy.move}</Button>
-              {booking.status === 'pending' && <Button onClick={() => setStatus('confirmed')}><CircleCheck />{copy.confirm}</Button>}
-              <Button variant="outline" className={styles.cancel} onClick={() => setConfirmCancel(true)}><Trash2 />{copy.cancel}</Button>
+              <Button variant="outline" disabled={live?.busy} onClick={reschedule}><CalendarRange />{copy.move}</Button>
+              {booking.status === 'pending' && <Button disabled={live?.busy} onClick={() => setStatus('confirmed')}><CircleCheck />{copy.confirm}</Button>}
+              <Button variant="outline" className={styles.cancel} disabled={live?.busy} onClick={() => setConfirmCancel(true)}><Trash2 />{copy.cancel}</Button>
             </>
           )}
         </div>
@@ -127,20 +139,62 @@ function Details({ booking, reschedule, setStatus, copy }: {
   )
 }
 
-export function CalendarWorkspace({ language, initialClock, logo }: { language: TenantLanguage; initialClock: DemoClock; logo?: ReactNode }) {
+type Tenant = { slug: string; name: string; timeZone: string }
+type CalendarProps = { language: TenantLanguage; initialClock: DemoClock; logo?: ReactNode; teamEntry?: ReactNode }
+type LiveCalendarProps = Pick<CalendarProps, 'language' | 'logo'> & {
+  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock
+}
+
+export function LiveCalendarWorkspace(props: LiveCalendarProps) {
+  return <Workspace key={props.tenant.slug} {...props} />
+}
+
+export function CalendarWorkspace(props: CalendarProps & { demo: DemoCalendarData }) {
+  return <Workspace {...props} />
+}
+
+function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo }: CalendarProps & {
+  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData
+}) {
   const copy = workspaceMessages[language]
   const [clock, setClock] = useState(initialClock)
   const { today, nowMinute } = clock
   const [date, selectDate] = useState(initialClock.today)
   const [mode, setMode] = useState<Mode>('day')
   const [resource, selectResource] = useState('')
-  const [bookings, setBookings] = useState(() => initialBookings(initialClock.today, copy.sampleNote))
-  const [selected, selectBooking] = useState<number | null>(3)
+  const [demoBookings, setBookings] = useState(() => demo ? initialBookings(initialClock.today, demo) : [])
+  const [selection, selectBooking] = useState<{ id: number; date: string } | null>(
+    demoBookings.length ? { id: 3, date: initialClock.today } : null,
+  )
+  const selected = selection?.id ?? null
   const [mobileDetail, setMobileDetail] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [form, setForm] = useState<FormState | null>(null)
 
+  const live = useLiveCalendar({ tenant, language, date, mode, selected, setClock })
+  const bookings = live?.bookings ?? demoBookings.map((booking): CalendarBooking => {
+    const service = demo?.services.find(({ id }) => id === booking.service)
+    return service && demo ? {
+      ...booking,
+      serviceName: service.name,
+      priceLabel: new Intl.NumberFormat(copy.locale, { style: 'currency', currency: demo.currency }).format(service.price / 100),
+    } : booking
+  })
+  const people: CalendarResource[] = live?.resources ?? demo?.resources.map((item, index) => ({
+    ...item,
+    active: true,
+    tone: resourceTones[index % resourceTones.length],
+    initials: item.name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase(),
+  })) ?? []
+  const firstResource = people.find((person) => person.active)?.id ?? people[0]?.id
+  const visibleResource = people.some((person) => person.id === resource) ? resource : ''
+  const gridStart = live?.gridStart ?? opening
+  const gridEnd = live?.gridEnd ?? closing
+  const hours = Array.from({ length: (gridEnd - gridStart) / 60 + 1 }, (_, index) => gridStart + 60 * index)
+  const times = Array.from({ length: (gridEnd - gridStart) / step }, (_, index) => gridStart + step * index)
+
   useEffect(() => {
+    if (tenant) return
     let timer: number
     const refreshClock = () => {
       window.clearTimeout(timer)
@@ -154,12 +208,15 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', refreshClock)
     }
-  }, [])
+  }, [tenant])
 
-  const active = bookings.find(({ id }) => id === selected)
+  const active = bookings.find((item) => item.id === selected && item.date === selection?.date) ??
+    bookings.find((item) => item.id === selected)
+  const weekResource = visibleResource || firstResource
+  const loadResource = mode === 'week' ? weekResource ?? '' : visibleResource
   const columns: Column[] = mode === 'day'
-    ? resources.filter(({ id }) => !resource || resource === id).map(({ id }) => ({ date, resource: id }))
-    : getWeek(date).map((day) => ({ date: day, resource: resource || resources[0].id }))
+    ? people.filter(({ id }) => !visibleResource || visibleResource === id).map(({ id }) => ({ date, resource: id }))
+    : weekResource ? getWeek(date).map((day) => ({ date: day, resource: weekResource })) : []
 
   function changeDate(day: string) {
     selectDate(day)
@@ -168,12 +225,12 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
 
   function changeMode(next: Mode) {
     setMode(next)
-    if (next === 'week' && !resource) selectResource(resources[0].id)
+    if (next === 'week' && !resource && firstResource) selectResource(firstResource)
     selectBooking(null)
   }
 
-  function showDetails(id: number) {
-    selectBooking(id)
+  function showDetails(id: number, date: string) {
+    selectBooking({ id, date })
     setMobileDetail(window.matchMedia('(max-width: 1040px)').matches)
   }
 
@@ -182,7 +239,7 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
     selectBooking(null)
   }
 
-  function openForm(position: Position, booking?: DemoBooking) {
+  function openForm(position: Position, booking?: CalendarBooking) {
     setMobileDetail(false)
     setForm({ position, booking })
   }
@@ -192,8 +249,13 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
       key={`${active.id}-${active.status}`}
       booking={active}
       copy={copy}
+      live={live}
+      resource={people.find(({ id }) => id === active.resource)}
       reschedule={() => openForm(active, active)}
-      setStatus={(status) => setBookings((list) => list.map((item) => item.id === active.id ? { ...item, status } : item))}
+      setStatus={(status) => {
+        if (live) void live.updateStatus(active.id, status)
+        else setBookings((list) => list.map((item) => item.id === active.id ? { ...item, status } : item))
+      }}
     />
   )
   const visible = bookings.filter((booking) =>
@@ -228,11 +290,12 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
             today={today}
             select={changeDate}
             copy={copy}
-            dailyLoad={getDailyLoad(bookings, resource)}
+            dailyLoad={live?.getDailyLoad(loadResource) ?? getDailyLoad(demoBookings, loadResource, people.length)}
+            partialLoad={Boolean(live)}
           />
         )}
         <nav className={styles.navigation} aria-label={copy.workspace}>
-          <a href={tenantWorkspacePath(language)} aria-current="page" title={sidebarCollapsed ? copy.schedule : undefined}>
+          <a href={live?.scheduleHref ?? tenantWorkspacePath(language)} aria-current="page" title={sidebarCollapsed ? copy.schedule : undefined}>
             <CalendarDays /><span className={styles.navLabel}>{copy.schedule}</span>
           </a>
           {navigation.map(({ Icon }, index) => {
@@ -248,7 +311,7 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
 
       <main className={styles.main}>
         <header className={styles.header}>
-          <div className={styles.title}><h1>{copy.schedule}</h1><span>{copy.demo}</span></div>
+          <div className={styles.title}><h1>{copy.schedule}</h1>{organizationSelector ?? <span>{tenant?.name ?? copy.demo}</span>}{teamEntry}</div>
           <div className={styles.toolbar}>
             <div className={styles.dateControls}>
               <Button variant="outline" onClick={() => changeDate(today)}>{copy.today}</Button>
@@ -265,81 +328,98 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
             </div>
             <label className={styles.resourceFilter}>
               <UserRound aria-hidden="true" />
-              <select aria-label={copy.resource} value={resource} onChange={(event) => { selectResource(event.target.value); selectBooking(null) }}>
+              <select aria-label={copy.resource} value={visibleResource || (mode === 'week' ? firstResource : '') || ''} onChange={(event) => { selectResource(event.target.value); selectBooking(null) }}>
                 {mode === 'day' && <option value="">{copy.allResources}</option>}
-                {resources.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                {people.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
               </select>
               <ChevronDown aria-hidden="true" />
             </label>
-            <Button className={styles.add} onClick={() => openForm({ date, resource: resource || resources[0].id, start: opening })}><Plus />{copy.add}</Button>
+            <Button className={styles.add} disabled={!people.some((person) => person.active)} onClick={() => {
+              const selectedResource = people.find((person) => person.active && person.id === resource)?.id ?? firstResource
+              if (selectedResource) openForm({ date, resource: selectedResource, start: gridStart })
+            }}><Plus />{copy.add}</Button>
           </div>
         </header>
 
         <div className={styles.content}>
-          <section className={styles.calendar} aria-label={copy.grid}>
-            <div className={styles.grid} data-mode={mode} style={{ '--columns': columns.length } as CSSProperties}>
-              <div className={styles.axisHead} />
-              {columns.map((column) => {
-                const person = resources.find(({ id }) => id === column.resource)!
-                return (
-                  <div className={styles.columnHead} key={`${column.date}-${column.resource}`}>
-                    {mode === 'day' ? (
-                      <><span className={styles.avatar} data-tone={person.tone}>{person.initials}</span><div><strong>{person.name}</strong><small>{copy.roles[person.id]}</small></div></>
-                    ) : (
-                      <div><strong>{dateLabel(column.date, { weekday: 'short', day: 'numeric', month: 'short' }, copy.locale)}</strong></div>
-                    )}
-                  </div>
-                )
-              })}
-              <div className={styles.axis}>
-                {hours.map((hour) => <span key={hour} style={{ top: `calc(var(--hour) * ${(hour - opening) / 60})` }}>{timeLabel(hour)}</span>)}
+          <section className={styles.calendar} aria-label={copy.grid} aria-busy={live?.status === 'loading'}>
+            {live?.status !== undefined && live.status !== 'ready' && (
+              <div className={styles.notice} role={live.status === 'loading' ? 'status' : 'alert'}>
+                {live.status === 'loading' ? live.copy.loading : <>{live.copy.loadFailed} <Button variant="outline" size="sm" onClick={live.retry}>{live.copy.retry}</Button></>}
               </div>
-              {columns.map((column, index) => {
-                const elapsed = column.date < today ? closing : column.date === today ? Math.min(nowMinute, closing) : opening
-                return (
-                  <div className={styles.column} key={`${column.date}-${column.resource}`}>
-                    {times.map((start) => {
-                      const position = { ...column, start }
-                      return (
-                        <button
-                          key={start}
-                          className={styles.slot}
-                          type="button"
-                          tabIndex={-1}
-                          aria-label={`${copy.add} · ${timeLabel(start)}`}
-                          style={{ '--start': (start - opening) / 60 } as CSSProperties}
-                          disabled={isPastSlot(column.date, start, clock) || (start >= breakStart && start < breakEnd)}
-                          onClick={() => {
-                            if (!isPastSlot(column.date, start, getDemoClock())) openForm(position)
-                          }}
-                        />
-                      )
-                    })}
-                    <div className={styles.break}>
-                      {(index === 0 || mode === 'week') && <><Coffee aria-hidden="true" /><span>13:00–14:00 · {copy.break}</span></>}
+            )}
+            {(!live || live.status === 'ready') && !people.length && <p className={styles.notice}>{workspaceLiveMessages[language].noResources}</p>}
+            {columns.length > 0 && (!live || live.status === 'ready') && <>
+              <div className={styles.grid} data-mode={mode} style={{ '--columns': columns.length, '--hours': (gridEnd - gridStart) / 60 } as CSSProperties}>
+                <div className={styles.axisHead} />
+                {columns.map((column) => {
+                  const person = people.find(({ id }) => id === column.resource)!
+                  return (
+                    <div className={styles.columnHead} key={`${column.date}-${column.resource}`}>
+                      {mode === 'day' ? (
+                        <><span className={styles.avatar} data-tone={person.tone}>{person.initials}</span><div><strong>{person.name}</strong></div></>
+                      ) : (
+                        <div><strong>{dateLabel(column.date, { weekday: 'short', day: 'numeric', month: 'short' }, copy.locale)}</strong></div>
+                      )}
                     </div>
-                    {elapsed > opening && <div className={styles.past} style={{ '--elapsed': (elapsed - opening) / 60 } as CSSProperties} aria-hidden="true" />}
-                    {visible.filter((booking) => booking.date === column.date && booking.resource === column.resource).map((booking) => (
-                      <BookingCard key={booking.id} booking={booking} copy={copy} active={selected === booking.id} select={() => showDetails(booking.id)} />
-                    ))}
-                    {column.date === today && nowMinute >= opening && nowMinute < closing && (
-                      <div className={styles.now} style={{ '--start': (nowMinute - opening) / 60 } as CSSProperties}>
-                        {(index === 0 || mode === 'week') && <span>{timeLabel(nowMinute)}</span>}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <div className={styles.mobileList}>
-              {visible.length === 0 && <p>{copy.noBookings}</p>}
-              {visible.map((booking) => (
-                <div key={booking.id} className={styles.listItem}>
-                  <span>{mode === 'week' ? dateLabel(booking.date, { weekday: 'short', day: 'numeric', month: 'short' }, copy.locale) : resources.find(({ id }) => id === booking.resource)?.name}</span>
-                  <BookingCard booking={booking} copy={copy} active={selected === booking.id} select={() => showDetails(booking.id)} />
+                  )
+                })}
+                <div className={styles.axis}>
+                  {hours.map((hour) => <span key={hour} style={{ top: `calc(var(--hour) * ${(hour - gridStart) / 60})` }}>{timeLabel(hour)}</span>)}
                 </div>
-              ))}
-            </div>
+                {columns.map((column, index) => {
+                  const elapsed = column.date < today ? gridEnd : column.date === today ? Math.min(nowMinute, gridEnd) : gridStart
+                  const available = live?.windows.filter((item) => item.date === column.date && item.resource === column.resource)
+                  return (
+                    <div className={styles.column} data-live={Boolean(live)} key={`${column.date}-${column.resource}`}>
+                      {times.map((start) => {
+                        const position = { ...column, start }
+                        return (
+                          <button
+                            key={start}
+                            className={styles.slot}
+                            type="button"
+                            tabIndex={-1}
+                            aria-label={`${copy.add} · ${timeLabel(start)}`}
+                            style={{ '--start': (start - gridStart) / 60 } as CSSProperties}
+                            disabled={isPastSlot(column.date, start, clock) || (live
+                              ? !available?.some((window) => start < window.end && start + step > window.start)
+                              : start >= breakStart && start < breakEnd)}
+                            onClick={() => {
+                              if (live || !isPastSlot(column.date, start, getDemoClock())) openForm(position)
+                            }}
+                          />
+                        )
+                      })}
+                      {live && available?.map((window) => (
+                        <div className={styles.working} key={window.instant} style={{ '--start': (window.start - gridStart) / 60, '--length': (window.end - window.start) / 60 } as CSSProperties} aria-hidden="true" />
+                      ))}
+                      {!live && <div className={styles.break}>
+                        {(index === 0 || mode === 'week') && <><Coffee aria-hidden="true" /><span>13:00–14:00 · {copy.break}</span></>}
+                      </div>}
+                      {elapsed > gridStart && <div className={styles.past} style={{ '--elapsed': (elapsed - gridStart) / 60 } as CSSProperties} aria-hidden="true" />}
+                      {visible.filter((booking) => booking.date === column.date && booking.resource === column.resource).map((booking) => (
+                        <BookingCard key={booking.id} booking={booking} copy={copy} gridStart={gridStart} resource={people.find(({ id }) => id === booking.resource)} active={active?.id === booking.id && active.date === booking.date} select={() => showDetails(booking.id, booking.date)} />
+                      ))}
+                      {column.date === today && nowMinute >= gridStart && nowMinute < gridEnd && (
+                        <div className={styles.now} style={{ '--start': (nowMinute - gridStart) / 60 } as CSSProperties}>
+                          {(index === 0 || mode === 'week') && <span>{timeLabel(nowMinute)}</span>}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              <div className={styles.mobileList}>
+                {visible.length === 0 && <p>{copy.noBookings}</p>}
+                {visible.map((booking) => (
+                  <div key={`${booking.id}-${booking.date}`} className={styles.listItem}>
+                    <span>{mode === 'week' ? dateLabel(booking.date, { weekday: 'short', day: 'numeric', month: 'short' }, copy.locale) : people.find(({ id }) => id === booking.resource)?.name}</span>
+                    <BookingCard booking={booking} copy={copy} gridStart={gridStart} resource={people.find(({ id }) => id === booking.resource)} active={active?.id === booking.id && active.date === booking.date} select={() => showDetails(booking.id, booking.date)} />
+                  </div>
+                ))}
+              </div>
+            </>}
           </section>
           {active && (
             <aside className={styles.panel} aria-label={copy.bookingDetails}>
@@ -352,10 +432,24 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
 
       {mobileDetail && active && <CalendarDialog title={copy.booking} closeLabel={copy.close} close={closeDetails}>{detailContent}</CalendarDialog>}
       {form && (
-        <CalendarDialog title={form.booking ? copy.moveBooking : copy.add} closeLabel={copy.close} close={() => setForm(null)}>
-          <BookingForm
+        <CalendarDialog title={form.booking ? copy.moveBooking : copy.add} closeLabel={copy.close} close={() => { if (!live?.busy) setForm(null) }}>
+          {live ? <LiveBookingForm
             {...form}
-            bookings={bookings}
+            live={live}
+            copy={copy}
+            close={() => setForm(null)}
+            saved={(id, target) => {
+              if (resource && resource !== target.resource) selectResource(target.resource)
+              selectDate(target.date)
+              showDetails(id, target.date)
+              setForm(null)
+            }}
+          /> : demo && <BookingForm
+            position={form.position}
+            resources={demo.resources}
+            services={demo.services}
+            booking={demoBookings.find(({ id }) => id === form.booking?.id)}
+            bookings={demoBookings}
             clock={clock}
             copy={copy}
             close={() => setForm(null)}
@@ -364,10 +458,10 @@ export function CalendarWorkspace({ language, initialClock, logo }: { language: 
               setBookings((current) => [...current.filter((booking) => booking.id !== id), { ...data, id }])
               if (resource && resource !== data.resource) selectResource(data.resource)
               selectDate(data.date)
-              selectBooking(id)
+              selectBooking({ id, date: data.date })
               setForm(null)
             }}
-          />
+          />}
         </CalendarDialog>
       )}
     </div>

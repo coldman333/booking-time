@@ -73,6 +73,9 @@ export interface Config {
     categories: Category;
     users: User;
     tenants: Tenant;
+    'billing-plans': BillingPlan;
+    'billing-prices': BillingPrice;
+    'tenant-subscriptions': TenantSubscription;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -92,6 +95,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    tenants: {
+      subscriptions: 'tenant-subscriptions';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media';
     };
@@ -103,6 +109,9 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     tenants: TenantsSelect<false> | TenantsSelect<true>;
+    'billing-plans': BillingPlansSelect<false> | BillingPlansSelect<true>;
+    'billing-prices': BillingPricesSelect<false> | BillingPricesSelect<true>;
+    'tenant-subscriptions': TenantSubscriptionsSelect<false> | TenantSubscriptionsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -295,7 +304,68 @@ export interface Tenant {
   timeZone?: string | null;
   currency?: string | null;
   tier?: string | null;
+  subscriptions?: {
+    docs?: (number | TenantSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   maxResources: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenant-subscriptions".
+ */
+export interface TenantSubscription {
+  id: number;
+  tenant: number | Tenant;
+  price: number | BillingPrice;
+  status: 'pending' | 'active' | 'ended';
+  startsAt?: string | null;
+  paidThrough?: string | null;
+  paymentConfirmedAt?: string | null;
+  paymentReference?: string | null;
+  discountPercent?: number | null;
+  /**
+   * Count billing periods. Omit for a discount throughout this subscription.
+   */
+  discountPeriods?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-prices".
+ */
+export interface BillingPrice {
+  id: number;
+  name: string;
+  plan: number | BillingPlan;
+  /**
+   * Use minor currency units. For example, USD 39.00 is 3900.
+   */
+  amount: number;
+  currency: string;
+  interval: 'month' | 'year';
+  status: 'draft' | 'published' | 'retired';
+  introPeriods?: number | null;
+  renewalPrice?: (number | null) | BillingPrice;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-plans".
+ */
+export interface BillingPlan {
+  id: number;
+  code: string;
+  name: string;
+  maxResources?: number | null;
+  active?: boolean | null;
+  monthlyPrice?: (number | null) | BillingPrice;
+  annualPrice?: (number | null) | BillingPrice;
   updatedAt: string;
   createdAt: string;
 }
@@ -941,9 +1011,12 @@ export interface FAQBlock {
 export interface PricingBlock {
   heading: string;
   description?: string | null;
+  showAnnual?: boolean | null;
+  showSavings?: boolean | null;
   cards: {
-    plan: 'standard' | 'premium';
-    title: string;
+    plan?: ('standard' | 'premium') | null;
+    billingPlan: number | BillingPlan;
+    title?: string | null;
     description?: string | null;
     features?:
       | {
@@ -966,9 +1039,77 @@ export interface ServiceCatalogBlock {
   title?: string | null;
   intro?: string | null;
   showBooking?: boolean | null;
+  groups?:
+    | {
+        name: string;
+        service?: (number | null) | Service;
+        /**
+         * In the organization’s currency. Omit if the price is determined after inspection.
+         */
+        price?: number | null;
+        services?:
+          | {
+              service: number | Service;
+              /**
+               * In the organization’s currency. Omit if the price is determined after inspection.
+               */
+              price?: number | null;
+              subservices?:
+                | {
+                    service: number | Service;
+                    /**
+                     * In the organization’s currency. Omit if the price is determined after inspection.
+                     */
+                    price?: number | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'serviceCatalog';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  tenant: number | Tenant;
+  name: string;
+  description?: string | null;
+  level: 'group' | 'service' | 'subservice';
+  parent?: (number | null) | Service;
+  /**
+   * An empty service list inherits the resources of the group.
+   */
+  resources?: (number | Resource)[] | null;
+  price?: number | null;
+  durationMinutes?: number | null;
+  bufferMinutes?: number | null;
+  sortOrder?: number | null;
+  active?: boolean | null;
+  bookable?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resources".
+ */
+export interface Resource {
+  id: number;
+  tenant: number | Tenant;
+  name: string;
+  description?: string | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1041,43 +1182,6 @@ export interface Search {
         id?: string | null;
       }[]
     | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "resources".
- */
-export interface Resource {
-  id: number;
-  tenant: number | Tenant;
-  name: string;
-  description?: string | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "services".
- */
-export interface Service {
-  id: number;
-  tenant: number | Tenant;
-  name: string;
-  description?: string | null;
-  level: 'group' | 'service' | 'subservice';
-  parent?: (number | null) | Service;
-  /**
-   * An empty service list inherits the resources of the group.
-   */
-  resources?: (number | Resource)[] | null;
-  price?: number | null;
-  durationMinutes?: number | null;
-  bufferMinutes?: number | null;
-  sortOrder?: number | null;
-  active?: boolean | null;
-  bookable?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1362,6 +1466,18 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
+        relationTo: 'billing-plans';
+        value: number | BillingPlan;
+      } | null)
+    | ({
+        relationTo: 'billing-prices';
+        value: number | BillingPrice;
+      } | null)
+    | ({
+        relationTo: 'tenant-subscriptions';
+        value: number | TenantSubscription;
+      } | null)
+    | ({
         relationTo: 'redirects';
         value: number | Redirect;
       } | null)
@@ -1633,10 +1749,13 @@ export interface FAQBlockSelect<T extends boolean = true> {
 export interface PricingBlockSelect<T extends boolean = true> {
   heading?: T;
   description?: T;
+  showAnnual?: T;
+  showSavings?: T;
   cards?:
     | T
     | {
         plan?: T;
+        billingPlan?: T;
         title?: T;
         description?: T;
         features?:
@@ -1659,6 +1778,28 @@ export interface ServiceCatalogBlockSelect<T extends boolean = true> {
   title?: T;
   intro?: T;
   showBooking?: T;
+  groups?:
+    | T
+    | {
+        name?: T;
+        service?: T;
+        price?: T;
+        services?:
+          | T
+          | {
+              service?: T;
+              price?: T;
+              subservices?:
+                | T
+                | {
+                    service?: T;
+                    price?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -1853,7 +1994,55 @@ export interface TenantsSelect<T extends boolean = true> {
   timeZone?: T;
   currency?: T;
   tier?: T;
+  subscriptions?: T;
   maxResources?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-plans_select".
+ */
+export interface BillingPlansSelect<T extends boolean = true> {
+  code?: T;
+  name?: T;
+  maxResources?: T;
+  active?: T;
+  monthlyPrice?: T;
+  annualPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-prices_select".
+ */
+export interface BillingPricesSelect<T extends boolean = true> {
+  name?: T;
+  plan?: T;
+  amount?: T;
+  currency?: T;
+  interval?: T;
+  status?: T;
+  introPeriods?: T;
+  renewalPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenant-subscriptions_select".
+ */
+export interface TenantSubscriptionsSelect<T extends boolean = true> {
+  tenant?: T;
+  price?: T;
+  status?: T;
+  startsAt?: T;
+  paidThrough?: T;
+  paymentConfirmedAt?: T;
+  paymentReference?: T;
+  discountPercent?: T;
+  discountPeriods?: T;
   updatedAt?: T;
   createdAt?: T;
 }

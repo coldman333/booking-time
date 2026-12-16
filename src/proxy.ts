@@ -5,10 +5,11 @@ import payloadConfig from '@payload-config'
 import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/site/hosts'
 import { publicBookingEndpoints } from '@/booking'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { getServerSideURL } from '@/utilities/getURL'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
   tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
-  workspaceCalendarPath,
+  workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
 } from '@/site/sitePaths'
 
 const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions'])
@@ -38,11 +39,34 @@ export async function proxy(request: NextRequest) {
   requestHeaders.delete(platformPageLanguageHeader)
   requestHeaders.delete(tenantRouteHeader)
   requestHeaders.delete(tenantLanguageHeader)
+  requestHeaders.delete(workspaceHeader)
   const next = () => NextResponse.next({ request: { headers: requestHeaders } })
 
   if (first === tenantSitePrefix || pathname === tenantSitemapPath || first === 'auth' || first === 'login') return notFound()
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
+  if (pathname === workspaceCalendarPath || pathname === workspaceLoginPagePath) {
+    if (method !== 'GET' && method !== 'HEAD') return notFound()
+    const requestedLanguage = request.nextUrl.searchParams.get('lang')
+    const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : defaultTenantLanguage
+    if (platform) {
+      requestHeaders.set(workspaceHeader, 'true')
+      requestHeaders.set(platformPageLanguageHeader, language)
+      const response = next()
+      response.headers.set('Cache-Control', 'private, no-store')
+      return response
+    }
+    if (pathname === workspaceLoginPagePath) {
+      if (isServiceHost(host)) return notFound()
+      const payload = await getPayload({ config: payloadConfig })
+      const tenant = await resolvePublicTenant({ headers: request.headers, payload })
+      if (!tenant) return notFound()
+      const url = new URL(workspaceCalendarPath, getServerSideURL())
+      url.searchParams.set('tenant', tenant.slug)
+      url.searchParams.set('lang', language)
+      return NextResponse.redirect(url)
+    }
+  }
   const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
   if (pathname === workspaceCalendarPath || pathname === `/${workspaceLanguage}${workspaceCalendarPath}`) {
     if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()
@@ -54,6 +78,7 @@ export async function proxy(request: NextRequest) {
     return next()
   }
   if (first === 'api') {
+    if (segments[1] === 'workspace' || segments[1] === 'workspace-auth') return platform ? next() : notFound()
     if (admin) return next()
     if (platform) {
       const mediaFile = (method === 'GET' || method === 'HEAD') && pathname.startsWith('/api/media/file/')

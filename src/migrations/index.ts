@@ -8,6 +8,8 @@ import * as migration_20261208_200236_localize_page_fields from './20261208_2002
 import * as migration_20261209_151043_content_card_grids from './20261209_151043_content_card_grids';
 import * as migration_20261210_104818_service_catalog from './20261210_104818_service_catalog';
 import * as migration_20261210_130159_tenant_page_localization from './20261210_130159_tenant_page_localization';
+import * as migration_20261216_104203_page_catalog_items from './20261216_104203_page_catalog_items';
+import * as migration_20261216_113421_shared_billing_catalog from './20261216_113421_shared_billing_catalog';
 
 export const migrations = [
   {
@@ -58,6 +60,16 @@ export const migrations = [
   {
     up: migration_20261210_130159_tenant_page_localization.up,
     down: migration_20261210_130159_tenant_page_localization.down,
-    name: '20261210_130159_tenant_page_localization'
+    name: '20261210_130159_tenant_page_localization',
+  },
+  {
+    up: migration_20261216_104203_page_catalog_items.up,
+    down: migration_20261216_104203_page_catalog_items.down,
+    name: '20261216_104203_page_catalog_items',
+  },
+  {
+    up: migration_20261216_113421_shared_billing_catalog.up,
+    down: migration_20261216_113421_shared_billing_catalog.down,
+    name: '20261216_113421_shared_billing_catalog'
   },
 ];

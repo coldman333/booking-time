@@ -1,4 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { BillingPlans, BillingPrices } from '@/billing/collections'
+import { TenantSubscriptions } from '@/billing/TenantSubscriptions'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import sharp from 'sharp'
 import path from 'path'
@@ -100,7 +102,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Tenants],
+  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins: [

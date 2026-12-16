@@ -104,6 +104,7 @@ export function BookingLanding({ page, language, translated, children }: {
   const uk = language === 'uk'
   const layout = page.layout ?? []
   const firstBlock = layout[0]
+  const firstPricing = layout.find((block) => block.blockType === 'pricing')
   const showExample = page.hero?.type === 'lowImpact' && page.hero.richText
   const heroCTA = showExample && firstBlock?.blockType === 'cta' &&
     !firstBlock.blockName && firstBlock.links?.some(({ link }) => link.url === '#lead')
@@ -161,7 +162,9 @@ export function BookingLanding({ page, language, translated, children }: {
         {(heroCTA ? layout.slice(1) : layout).map((block, index) => {
           const zones = block.blockType === 'content' && renderZoneExamples(block, language)
           return zones || (
-            <RenderBlocks key={`${block.blockType}-${block.id ?? index}`} blocks={[block]} offer={page.publicOffer} language={language} bookingLead={block.blockType === 'formBlock' && block.blockName === 'lead'} />
+            <RenderBlocks key={`${block.blockType}-${block.id ?? index}`} blocks={[block]} language={language}
+              pricingAnchor={block.blockType === 'pricing' && block !== firstPricing ? `pricing-${block.id ?? index}` : undefined}
+              pricingLeadHref={hasLead ? '#lead' : undefined} bookingLead={block.blockType === 'formBlock' && block.blockName === 'lead'} />
           )
         })}
       </main>

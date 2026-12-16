@@ -1,14 +1,14 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 
-import { getRelationshipID, isSuperAdmin, requireTransaction, superAdminOnly } from '@/access/tenantAccess'
+import { getActiveTenantIDs, getRelationshipID, isSuperAdmin, requireTransaction, superAdminOnly } from '@/access/tenantAccess'
 
 const platformOnly: FieldAccess = ({ req }) => isSuperAdmin(req.user)
 
 export const Users: CollectionConfig = {
   slug: 'users',
   access: {
-    admin: ({ req }) => Boolean(req.user),
+    admin: async ({ req }) => isSuperAdmin(req.user) || (await getActiveTenantIDs(req, 'tenant-admin')).length > 0,
     create: superAdminOnly,
     delete: superAdminOnly,
     read: ({ req }) =>

@@ -121,7 +121,7 @@ export default async function TenantPage(props: Props) {
         ) : (
           <h1 className="container py-12 text-4xl font-bold">{title}</h1>
         )}
-        <RenderBlocks blocks={layout ?? []} language={language} tenant={tenant} />
+        <RenderBlocks blocks={layout ?? []} language={language} tenant={tenant} preview={preview} />
       </main>
       {(contact?.email || contact?.phone || contact?.address) && (
         <footer className="mt-12 border-t border-border">

@@ -5,6 +5,8 @@ export const defaultTenantLanguage = 'uk'
 export const tenantPreviewPath = '/tenant-preview'
 export const tenantSitemapPath = '/tenant-sitemap.xml'
 export const workspaceCalendarPath = '/workspace/calendar'
+export const workspaceLoginPagePath = '/workspace/login'
+export const workspaceHeader = 'x-booking-workspace'
 export const tenantLanguages = ['uk', 'en'] as const
 export type TenantLanguage = (typeof tenantLanguages)[number]
 

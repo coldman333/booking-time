@@ -1,4 +1,6 @@
-import { APIError, type Endpoint } from 'payload'
+import { APIError, type Endpoint, type PayloadRequest } from 'payload'
+import type { Tenant } from '@/payload-types'
+import type { TenantLanguage } from '@/site/sitePaths'
 
 import { getBookingTenant, withBookingTenantTransaction } from '../requestTenant'
 import { calculateExpiresAt } from '../utils/calculateExpiresAt'
@@ -11,11 +13,11 @@ export const createBookingEndpoint: Endpoint = {
   handler: async (req) => {
     const tenant = await getBookingTenant(req)
     if (!tenant) return Response.json({ error: 'tenant not found' }, { status: 404 })
-    const scope = { tenant: { equals: tenant.tenantId } }
 
     const body = (await req.json?.()) as {
       resource?: number | string
       service?: number | string
+      catalog?: string
       language?: string
       startTime?: string
       customer?: { email?: string; name?: string; phone?: string }
@@ -30,6 +32,10 @@ export const createBookingEndpoint: Endpoint = {
     if (serviceId !== undefined && (!Number.isSafeInteger(serviceId) || serviceId < 1)) {
       return Response.json({ error: 'invalid service' }, { status: 400 })
     }
+    const catalogID = body?.catalog
+    if (catalogID !== undefined && (typeof catalogID !== 'string' || !/^[\w-]{1,64}$/.test(catalogID))) {
+      return Response.json({ error: 'invalid catalog' }, { status: 400 })
+    }
     const email = typeof body?.customer?.email === 'string'
       ? body.customer.email.toLowerCase().trim()
       : ''
@@ -43,88 +49,128 @@ export const createBookingEndpoint: Endpoint = {
     }
 
     try {
-      return await withBookingTenantTransaction(req.payload, tenant.tenantId, async (req) => {
-        const access = { req, overrideAccess: !tenant.staff }
-        const result = await resolveBookingAvailability({
-          ...tenant, req, resourceId, serviceId, selection: startTime, language: body.language === 'en' ? 'en' : 'uk',
-        })
-        if ('error' in result) return Response.json({ error: result.error }, { status: result.status })
-        const { schedule, slots, snapshot } = result
-        if (!schedule) return Response.json({ error: 'no schedule for resource' }, { status: 400 })
-        const slot = slots.find(({ start, end }) =>
-          +start === +startTime && (snapshot || typeof body.endTime !== 'string' || +end === +new Date(body.endTime)),
-        )
-        if (!slot) return Response.json({ error: 'slot unavailable' }, { status: 409 })
-
-        const customers = await req.payload.find({
-          ...access,
-          collection: 'customers',
-          where: { ...scope, email: { equals: email } },
-          limit: 1,
-          depth: 0,
-        })
-
-        const customer = customers.docs[0] ?? await req.payload.create({
-          ...access,
-          collection: 'customers',
-          data: {
-            tenant: tenant.tenantId,
-            email,
-            name: typeof body.customer?.name === 'string' ? body.customer.name : undefined,
-            phone: typeof body.customer?.phone === 'string' ? body.customer.phone : undefined,
-          },
-          depth: 0,
-        })
-
-        let expiresAt: Date | null = null
-        if (!tenant.staff) {
-          const { docs } = await req.payload.find({
-            ...access,
-            collection: 'booking-settings',
-            where: scope,
-            limit: 1,
-            depth: 0,
-          })
-          const config = docs[0]?.pendingExpiration
-          if (config?.enabled ?? defaultPendingExpiration.enabled) {
-            expiresAt = calculateExpiresAt(
-              new Date(),
-              config?.hours ?? defaultPendingExpiration.hours,
-              schedule,
-              config?.respectBusinessHours ?? defaultPendingExpiration.respectBusinessHours,
-            )
-          }
-        }
-
-        const booking = await req.payload.create({
-          ...access,
-          collection: 'bookings',
-          context: { bookingServiceSnapshot: snapshot },
-          depth: 0,
-          data: {
-            tenant: tenant.tenantId,
-            resource: resourceId,
-            customer: customer.id,
-            startTime: startTime.toISOString(),
-            endTime: slot.end.toISOString(),
-            status: tenant.staff ? 'confirmed' : 'pending',
-            createdBy: tenant.staff ? 'admin' : 'customer',
-            expiresAt: expiresAt?.toISOString() ?? null,
-          },
-        })
-        return Response.json({ booking }, { status: 201 })
-      }, tenant.staff ? req : undefined)
+      const { booking } = await createBooking(req, {
+        ...tenant, resourceId, serviceId, catalogID, startTime, email, endTime: body.endTime,
+        name: typeof body.customer?.name === 'string' ? body.customer.name : undefined,
+        phone: typeof body.customer?.phone === 'string' ? body.customer.phone : undefined,
+        language: body.language === 'en' ? 'en' : 'uk',
+      })
+      return Response.json({ booking }, { status: 201 })
     } catch (err) {
-      const message = (err as Error)?.message ?? ''
-      const { code, cause } = err as { code?: string; cause?: { code?: string } }
-      if (message.includes('duplicate') || [code, cause?.code].some((value) => value === '23505' || value === '23P01')) {
-        return Response.json({ error: 'slot already booked' }, { status: 409 })
-      }
-      if (err instanceof APIError && err.status < 500) {
-        return Response.json({ error: err.isPublic ? err.message : 'booking failed' }, { status: err.status })
-      }
-      req.payload.logger.error({ err }, 'create booking failed')
-      return Response.json({ error: 'booking failed' }, { status: 500 })
+      const failure = bookingFailure(req, err)
+      return Response.json({ error: failure.error }, { status: failure.status })
     }
   },
+}
+
+export function isBookingConflict(error: unknown) {
+  const { message, code, cause } = (error ?? {}) as {
+    message?: string
+    code?: string
+    cause?: { code?: string }
+  }
+  return message?.includes('duplicate') || [code, cause?.code].some(
+    (value) => value === '23505' || value === '23P01',
+  )
+}
+
+export async function createBooking(req: PayloadRequest, {
+  tenantId, staff, resourceId, serviceId, catalogID, startTime, endTime, email, name, phone, customerId, language, organization,
+}: {
+  tenantId: number
+  staff: boolean
+  resourceId: number
+  serviceId?: number
+  catalogID?: string
+  startTime: Date
+  endTime?: string
+  email?: string
+  name?: string
+  phone?: string
+  customerId?: number
+  language: TenantLanguage
+  organization?: Pick<Tenant, 'timeZone' | 'currency'>
+}) {
+  const scope = { tenant: { equals: tenantId } }
+  return withBookingTenantTransaction(req.payload, tenantId, async (req) => {
+    const access = { req, overrideAccess: !staff }
+    const result = await resolveBookingAvailability({
+      tenantId, staff, req, resourceId, serviceId, catalogID, selection: startTime, language, organization,
+    })
+    if ('error' in result && result.error) throw new APIError(result.error, result.status, undefined, true)
+    const { schedule, slots, snapshot } = result
+    if (!schedule) throw new APIError('no schedule for resource', 400, undefined, true)
+    const slot = slots.find(({ start, end }) =>
+      +start === +startTime && (snapshot || typeof endTime !== 'string' || +end === +new Date(endTime)),
+    )
+    if (!slot) throw new APIError('slot unavailable', 409, undefined, true)
+
+    const customers = await req.payload.find({
+      ...access,
+      collection: 'customers',
+      where: { ...scope, ...(customerId ? { id: { equals: customerId } } : { email: { equals: email } }) },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (!email && !customers.docs.length) throw new APIError('customer not found', 404, undefined, true)
+    const customer = customers.docs[0] ?? await req.payload.create({
+      ...access,
+      collection: 'customers',
+      data: {
+        tenant: tenantId,
+        email: email ?? '',
+        name,
+        phone,
+      },
+      depth: 0,
+    })
+
+    let expiresAt: Date | null = null
+    if (!staff) {
+      const { docs } = await req.payload.find({
+        ...access,
+        collection: 'booking-settings',
+        where: scope,
+        limit: 1,
+        depth: 0,
+      })
+      const config = docs[0]?.pendingExpiration
+      if (config?.enabled ?? defaultPendingExpiration.enabled) {
+        expiresAt = calculateExpiresAt(
+          new Date(),
+          config?.hours ?? defaultPendingExpiration.hours,
+          schedule,
+          config?.respectBusinessHours ?? defaultPendingExpiration.respectBusinessHours,
+        )
+      }
+    }
+
+    const booking = await req.payload.create({
+      ...access,
+      collection: 'bookings',
+      context: { bookingServiceSnapshot: snapshot },
+      depth: 0,
+      data: {
+        tenant: tenantId,
+        resource: resourceId,
+        customer: customer.id,
+        startTime: startTime.toISOString(),
+        endTime: slot.end.toISOString(),
+        status: staff ? 'confirmed' : 'pending',
+        createdBy: staff ? 'admin' : 'customer',
+        expiresAt: expiresAt?.toISOString() ?? null,
+      },
+    })
+    return { booking, customer }
+  }, staff ? req : undefined)
+}
+
+export function bookingFailure(req: PayloadRequest, err: unknown) {
+  if (isBookingConflict(err)) return { error: 'slot already booked', status: 409 }
+  if (err instanceof APIError && err.status < 500) {
+    return { error: err.isPublic ? err.message : 'booking failed', status: err.status }
+  }
+  req.payload.logger.error({ err }, 'booking operation failed')
+  return { error: 'booking failed', status: 500 }
 }

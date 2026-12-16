@@ -156,6 +156,14 @@ export const Tenants: CollectionConfig = {
     },
     { name: 'tier', type: 'text', defaultValue: 'free' },
     {
+      name: 'subscriptions',
+      type: 'join',
+      collection: 'tenant-subscriptions',
+      on: 'tenant',
+      defaultLimit: 5,
+      defaultSort: '-createdAt',
+    },
+    {
       name: 'maxResources',
       type: 'number',
       required: true,

@@ -5,12 +5,13 @@ import { dateLabel, getWeek, moveDay } from './demoCalendar'
 import styles from './calendar.module.css'
 import type { WorkspaceMessages } from './workspaceMessages'
 
-export function MiniCalendar({ date, today, select, copy, dailyLoad }: {
+export function MiniCalendar({ date, today, select, copy, dailyLoad, partialLoad }: {
   date: string
   today: string
   select: (date: string) => void
   copy: WorkspaceMessages
   dailyLoad: ReadonlyMap<string, number>
+  partialLoad?: boolean
 }) {
   const [month, browse] = useState(date.slice(0, 7))
   const first = `${month}-01`
@@ -34,7 +35,7 @@ export function MiniCalendar({ date, today, select, copy, dailyLoad }: {
         {copy.weekdays.map((day) => <span key={day}>{day}</span>)}
         {days.map((day) => {
           const load = dailyLoad.get(day) ?? 0
-          const description = `${copy.dailyLoad}: ${percent.format(load / 100)}`
+          const description = partialLoad && !dailyLoad.has(day) ? undefined : `${copy.dailyLoad}: ${percent.format(load / 100)}`
           return (
             <button
               key={day}

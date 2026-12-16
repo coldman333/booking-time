@@ -5,14 +5,14 @@ import { CalendarDays, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
-  closing, customers, dateLabel, getDailyLoad, getDemoClock, isAvailable, moveDay, opening, resources, services, step, timeLabel,
-  type DemoBooking, type DemoClock, type Position,
+  closing, customers, dateLabel, getDailyLoad, getDemoClock, isAvailable, moveDay, opening, step, timeLabel,
+  type DemoBooking, type DemoCalendarData, type DemoClock, type Position,
 } from './demoCalendar'
 import { MiniCalendar } from './MiniCalendar'
 import styles from './calendar.module.css'
 import type { WorkspaceMessages } from './workspaceMessages'
 
-export function BookingForm({ position, booking, bookings, clock, save, close, copy }: {
+export function BookingForm({ position, booking, bookings, clock, save, close, copy, resources, services }: Pick<DemoCalendarData, 'resources' | 'services'> & {
   position: Position
   booking?: DemoBooking
   bookings: DemoBooking[]
@@ -30,7 +30,7 @@ export function BookingForm({ position, booking, bookings, clock, save, close, c
   const calendarId = useId()
   const dateButton = useRef<HTMLButtonElement>(null)
   const duration = booking ? booking.end - booking.start : services.find(({ id }) => id === service)?.duration ?? step
-  const matchingServices = services.filter(({ resource }) => resource === target.resource)
+  const matchingServices = services.filter(({ resourceIDs }) => resourceIDs.includes(target.resource))
   const slots = Array.from({ length: (closing - opening) / step }, (_, index) => opening + index * step)
     .filter((start) => isAvailable({ ...target, start }, duration, bookings, clock, booking?.id))
   const start = slots.includes(target.start) ? target.start : slots[0]
@@ -95,12 +95,12 @@ export function BookingForm({ position, booking, bookings, clock, save, close, c
         setTarget({ ...target, resource: event.target.value })
         if (!booking) setService('')
       }}>
-        {resources.filter(({ id }) => !booking?.service || services.some((item) => item.id === booking.service && item.resource === id))
+        {resources.filter(({ id }) => !booking?.service || services.some((item) => item.id === booking.service && item.resourceIDs.includes(id)))
           .map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select></label>
       {!booking && <label><span>{copy.service}</span><select aria-label={copy.service} value={service} onChange={(event) => setService(event.target.value)}>
         <option value="">{copy.noService}</option>
-        {matchingServices.map(({ id }) => <option value={id} key={id}>{copy.services[id]}</option>)}
+        {matchingServices.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
       </select></label>}
       <div
         className={styles.formDate}
@@ -136,7 +136,7 @@ export function BookingForm({ position, booking, bookings, clock, save, close, c
               date={target.date}
               today={clock.today}
               copy={copy}
-              dailyLoad={getDailyLoad(bookings, target.resource)}
+              dailyLoad={getDailyLoad(bookings, target.resource, resources.length)}
               select={(date) => {
                 changeDate(date)
                 dateButton.current?.focus()
