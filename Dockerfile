@@ -14,4 +14,4 @@ ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app ./
 RUN mkdir -p .site-media && chown node:node .site-media
 USER node
-CMD ["pnpm", "start", "--hostname", "0.0.0.0"]
+CMD ["sh", "-ec", "if [ \"$BOOKING_MIGRATE_ON_START\" = 1 ]; then pnpm payload migrate; fi; exec pnpm start --hostname 0.0.0.0"]
