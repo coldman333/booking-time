@@ -7,7 +7,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 ARG NEXT_PUBLIC_SERVER_URL
-RUN PAYLOAD_SECRET=build-only-bookingtime-placeholder pnpm build
+RUN PAYLOAD_SECRET=build-only-bookingtime-placeholder pnpm build --webpack
 
 FROM base AS runtime
 ENV NODE_ENV=production
