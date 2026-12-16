@@ -18,6 +18,7 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { BookingLanding } from '@/site/themes/BookingLanding'
 
 export async function generateStaticParams() {
+  if (!process.env.DATABASE_URL) return []
   const payload = await getPayload({ config: configPromise })
   const pages = await payload.find({
     collection: 'pages',

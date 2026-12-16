@@ -1,0 +1,6 @@
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+preDeployCommand = ["pnpm payload migrate"]
+healthcheckPath = "/api/health"

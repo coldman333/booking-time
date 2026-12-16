@@ -35,6 +35,8 @@ export async function proxy(request: NextRequest) {
   const platform = host === getPlatformHost()
   const admin = host === getAdminHost()
   const method = request.method
+  if (pathname === '/api/health' && (method === 'GET' || method === 'HEAD') &&
+    (platform || host === 'healthcheck.railway.app')) return NextResponse.next()
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete(platformPageLanguageHeader)
   requestHeaders.delete(tenantRouteHeader)
