@@ -16,6 +16,7 @@ import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { BookingLanding } from '@/site/themes/BookingLanding'
+import { PlatformHome } from '@/site/themes/PlatformHome'
 
 export async function generateStaticParams() {
   if (!process.env.DATABASE_URL) return []
@@ -55,7 +56,8 @@ export default async function Page({ params: paramsPromise }: Args) {
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
   const url = '/' + decodedSlug
-  const { page, english, translated } = await getPlatformPage(decodedSlug)
+  const english = (await headers()).get(platformPageLanguageHeader) === 'en'
+  const { page, translated } = await getPlatformPage(decodedSlug, english, draft)
 
   if (!page) {
     if (english) notFound()
@@ -73,6 +75,10 @@ export default async function Page({ params: paramsPromise }: Args) {
       {draft && <LivePreviewListener />}
     </>
   )
+
+  if (decodedSlug === 'home') {
+    return <PlatformHome page={page} language={english ? 'en' : 'uk'} translated={translated}>{pageEvents}</PlatformHome>
+  }
 
   if (decodedSlug === 'booking') {
     return <BookingLanding page={page} language={english ? 'en' : 'uk'} translated={translated}>{pageEvents}</BookingLanding>
@@ -97,13 +103,14 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { slug = 'home' } = await paramsPromise
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  const { page, english, translated } = await getPlatformPage(decodedSlug)
+  const english = (await headers()).get(platformPageLanguageHeader) === 'en'
+  const { page, translated } = await getPlatformPage(decodedSlug, english, (await draftMode()).isEnabled)
   const metadata = await generateMeta({ doc: page })
   if ((!translated && !english) || !page) return metadata
 
   const origin = getServerSideURL()
   const ukURL = new URL(decodedSlug === 'home' ? '/' : `/${decodedSlug}`, origin)
-  const enURL = new URL(`/en/${decodedSlug}`, origin)
+  const enURL = new URL(decodedSlug === 'home' ? '/en' : `/en/${decodedSlug}`, origin)
   const canonical = english ? enURL : ukURL
   const title = page.meta?.title || page.title
   const { isEnabled: draft } = await draftMode()
@@ -116,18 +123,18 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   }
 }
 
-const getPlatformPage = cache(async (slug: string) => {
-  const english = (await headers()).get(platformPageLanguageHeader) === 'en'
-  const [ukPage, enPage] = await Promise.all([queryPageBySlug(slug, 'uk'), queryPageBySlug(slug, 'en')])
+const getPlatformPage = cache(async (slug: string, english: boolean, draft: boolean) => {
+  const [ukPage, enPage] = await Promise.all([
+    queryPageBySlug(slug, 'uk', draft),
+    queryPageBySlug(slug, 'en', draft),
+  ])
   const translatedPage = enPage?.layout?.length ? enPage : null
   const translated = Boolean(ukPage && translatedPage)
   const page = english ? translatedPage : ukPage
   return { page, english, translated }
 })
 
-const queryPageBySlug = cache(async (slug: string, locale: 'uk' | 'en') => {
-  const { isEnabled: draft } = await draftMode()
-
+const queryPageBySlug = cache(async (slug: string, locale: 'uk' | 'en', draft: boolean) => {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({

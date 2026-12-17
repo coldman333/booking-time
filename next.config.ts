@@ -50,6 +50,11 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         {
+          source: '/en',
+          has: [{ type: 'header', key: platformPageLanguageHeader, value: 'en' }],
+          destination: '/',
+        },
+        {
           source: '/en/:slug',
           has: [{ type: 'header', key: platformPageLanguageHeader, value: 'en' }],
           destination: '/:slug',

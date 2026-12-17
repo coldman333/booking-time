@@ -2,6 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { BillingPlans, BillingPrices } from '@/billing/collections'
 import { TenantSubscriptions } from '@/billing/TenantSubscriptions'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
+import { s3Storage } from '@payloadcms/storage-s3'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
@@ -33,6 +34,17 @@ const tenantCollections = [
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+const mediaStorage = process.env.BOOKING_MEDIA_STORAGE ?? 'local'
+if (mediaStorage !== 'local' && mediaStorage !== 'r2') {
+  throw new Error(`Invalid BOOKING_MEDIA_STORAGE value: ${mediaStorage}`)
+}
+const r2Enabled = mediaStorage === 'r2'
+const r2Variables = ['R2_BUCKET', 'R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
+if (r2Enabled) {
+  const missing = r2Variables.filter((name) => !process.env[name])
+  if (missing.length) throw new Error(`Missing R2 configuration: ${missing.join(', ')}`)
+}
 
 export default buildConfig({
   experimental: { localizeStatus: true },
@@ -107,6 +119,21 @@ export default buildConfig({
   globals: [Header, Footer],
   plugins: [
     ...plugins,
+    s3Storage({
+      enabled: r2Enabled,
+      alwaysInsertFields: true,
+      collections: { media: true },
+      bucket: process.env.R2_BUCKET || '',
+      config: {
+        region: 'auto',
+        endpoint: process.env.R2_ENDPOINT,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+        },
+      },
+    }),
     bookingPlugin(),
     multiTenantPlugin({
       cleanupAfterTenantDelete: false,

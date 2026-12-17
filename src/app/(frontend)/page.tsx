@@ -10,5 +10,6 @@ export default function Home() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const metadata = await generatePageMetadata(platformHome)
-  return { ...metadata, title: 'BookingTime', openGraph: { ...metadata.openGraph, title: 'BookingTime' } }
+  const title = metadata.title ?? 'BookTime'
+  return { ...metadata, title, openGraph: { ...metadata.openGraph, title } }
 }

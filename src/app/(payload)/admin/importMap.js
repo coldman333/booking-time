@@ -38,6 +38,7 @@ import { FreeSlotsView as FreeSlotsView_117d21333c6e734e62e948a9441c0e99 } from 
 import { default as default_f47074c61a49595021b228322b62aba8 } from '../../../booking/admin/widgets/FreeSlots.tsx'
 import { default as default_d032a6d6c72b3205ed98c0e5512a9f0b } from '../../../booking/admin/widgets/BookingList.tsx'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -80,5 +81,6 @@ export const importMap = {
   "/booking/admin/components/index#FreeSlotsView": FreeSlotsView_117d21333c6e734e62e948a9441c0e99,
   "./booking/admin/widgets/FreeSlots.tsx#default": default_f47074c61a49595021b228322b62aba8,
   "./booking/admin/widgets/BookingList.tsx#default": default_d032a6d6c72b3205ed98c0e5512a9f0b,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

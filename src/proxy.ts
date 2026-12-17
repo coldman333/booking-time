@@ -107,7 +107,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(destination, 308)
     }
     if (pathname === '/booking') requestHeaders.set(platformPageLanguageHeader, 'uk')
-    if (first === 'en' && segments.length === 2) requestHeaders.set(platformPageLanguageHeader, 'en')
+    if (first === 'en' && segments.length <= 2) requestHeaders.set(platformPageLanguageHeader, 'en')
     return next()
   }
   if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()

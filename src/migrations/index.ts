@@ -10,6 +10,7 @@ import * as migration_20261210_104818_service_catalog from './20261210_104818_se
 import * as migration_20261210_130159_tenant_page_localization from './20261210_130159_tenant_page_localization';
 import * as migration_20261216_104203_page_catalog_items from './20261216_104203_page_catalog_items';
 import * as migration_20261216_113421_shared_billing_catalog from './20261216_113421_shared_billing_catalog';
+import * as migration_20261217_110631_media_r2 from './20261217_110631_media_r2';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261216_113421_shared_billing_catalog.up,
     down: migration_20261216_113421_shared_billing_catalog.down,
-    name: '20261216_113421_shared_billing_catalog'
+    name: '20261216_113421_shared_billing_catalog',
+  },
+  {
+    up: migration_20261217_110631_media_r2.up,
+    down: migration_20261217_110631_media_r2.down,
+    name: '20261217_110631_media_r2'
   },
 ];
