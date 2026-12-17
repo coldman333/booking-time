@@ -35,6 +35,6 @@ export default defineConfig({
     env: { BOOKING_AUTH_HOST: 'auth.localhost' },
     reuseExistingServer: false,
     url: testBaseURL,
-    timeout: 420_000,
+    timeout: 240_000,
   },
 })
