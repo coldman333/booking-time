@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 import { configureTestEnvironment, testBaseURL } from './tests/helpers/testEnvironment'
 
 configureTestEnvironment()
-process.env.BOOKING_BASE_DOMAIN = 'localhost'
+process.env.BOOKING_BASE_DOMAIN = '127.0.0.1'
 
 /**
  * See https://playwright.dev/docs/test-configuration.
