@@ -25,6 +25,7 @@
   "dependencies": {
     "@payloadcms/admin-bar": "3.94.2",
     "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
     "@payloadcms/live-preview-react": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/plugin-form-builder": "3.94.2",

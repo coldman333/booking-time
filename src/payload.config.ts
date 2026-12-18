@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { BillingPlans, BillingPrices } from '@/billing/collections'
 import { TenantSubscriptions } from '@/billing/TenantSubscriptions'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
@@ -46,7 +47,45 @@ if (r2Enabled) {
   if (missing.length) throw new Error(`Missing R2 configuration: ${missing.join(', ')}`)
 }
 
+const smtpHost = process.env.SMTP_HOST?.trim()
+const smtpUser = process.env.SMTP_USER?.trim()
+const smtpPass = process.env.SMTP_PASS
+const smtpPortValue = process.env.SMTP_PORT?.trim()
+const emailFromAddress = process.env.EMAIL_FROM_ADDRESS?.trim()
+const emailFromName = process.env.EMAIL_FROM_NAME?.trim() || 'BookTime'
+
+const smtpPort = Number(smtpPortValue)
+const smtpConfigured = Boolean(smtpHost || smtpPortValue || smtpUser || smtpPass)
+if (smtpConfigured) {
+  if (!smtpHost || !smtpPortValue || !smtpUser || !smtpPass || !emailFromAddress) {
+    const missing = Object.entries({
+      SMTP_HOST: smtpHost,
+      SMTP_PORT: smtpPortValue,
+      SMTP_USER: smtpUser,
+      SMTP_PASS: smtpPass,
+      EMAIL_FROM_ADDRESS: emailFromAddress,
+    }).filter(([, value]) => !value).map(([key]) => key)
+    throw new Error(`Missing SMTP configuration: ${missing.join(', ')}`)
+  }
+  if (!/^\d+$/.test(smtpPortValue) || smtpPort < 1 || smtpPort > 65535) {
+    throw new Error('SMTP_PORT must be an integer from 1 to 65535.')
+  }
+}
+
 export default buildConfig({
+  ...(smtpHost && smtpUser && smtpPass && emailFromAddress ? {
+    email: nodemailerAdapter({
+      defaultFromAddress: emailFromAddress,
+      defaultFromName: emailFromName,
+      transportOptions: {
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        requireTLS: smtpPort !== 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      },
+    }),
+  } : {}),
   experimental: { localizeStatus: true },
   localization: {
     locales: [{ code: 'uk', label: 'Українська' }, { code: 'en', label: 'English' }],
