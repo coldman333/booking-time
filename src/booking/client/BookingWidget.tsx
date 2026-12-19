@@ -1,12 +1,25 @@
 'use client'
 import { Suspense, useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { ResourceSelector } from './ResourceSelector'
 import { DatePickerSelector } from './DatePickerSelector'
 import { BookingForm } from './BookingForm'
 import type { TenantLanguage } from '@/site/sitePaths'
-import { bookingMessages, formatBookingTime } from './bookingMessages'
+import { bookingMessages, formatBookingDay, formatBookingRange, formatBookingTime } from './bookingMessages'
 import { civilDate } from '../utils/civilTime'
-import { useAvailableSlots, type BookingResource } from './hooks/useAvailableSlots'
+import styles from './booking-widget.module.css'
+import { useAvailableSlots, type BookingResource, type BookingSlot } from './hooks/useAvailableSlots'
+
+const NO_SERVICE = 0
+
+export interface BookingServiceOption {
+  id: number
+  group: string
+  name: string
+  durationMinutes?: number | null
+  priceLabel?: string
+  resources: BookingResource[]
+}
 
 export interface BookingWidgetProps {
   apiBase: string
@@ -16,28 +29,53 @@ export interface BookingWidgetProps {
   serviceName?: string
   serviceResources?: BookingResource[]
   timeZone?: string
+  /** Lets the visitor pick the service first; its zones and duration then define the free times. */
+  services?: BookingServiceOption[]
 }
 
-export const BookingWidget = ({ apiBase, language, serviceId, catalogID, serviceName, serviceResources, timeZone }: BookingWidgetProps) => {
+export const BookingWidget = ({
+  apiBase, language, catalogID, timeZone, services, ...fixed
+}: BookingWidgetProps) => {
   const messages = bookingMessages[language ?? 'en']
-  const { resources, slots, loading, loadSlots, reload, error: slotsError } = useAvailableSlots(
+  const [pickedServiceId, setServiceId] = useState(services?.[0]?.id)
+  const option = pickedServiceId === NO_SERVICE ? undefined
+    : services?.find(({ id }) => id === pickedServiceId) ?? services?.[0]
+  const serviceId = fixed.serviceId ?? option?.id
+  const serviceName = fixed.serviceName ?? option?.name ?? (services?.length ? messages.noService : undefined)
+  const serviceResources = fixed.serviceResources ?? option?.resources
+  const { resources, slots, units, slotsDate, loading, loadSlots, reload, error: slotsError } = useAvailableSlots(
     apiBase, serviceId ? { id: serviceId, catalogID, language, resources: serviceResources ?? [] } : undefined,
+    Boolean(services?.length),
   )
   const [error, setError] = useState<string | null>(null)
   const [selectedResourceId, setResourceId] = useState('')
-  const resourceId = selectedResourceId || (resources[0] ? String(resources[0].id) : '')
-  const [date, setDate] = useState(() => civilDate(new Date(), timeZone ?? 'UTC'))
-  const [selected, setSelected] = useState<{ start: string; end: string } | null>(null)
+  const resourceId = resources.some(({ id }) => String(id) === selectedResourceId)
+    ? selectedResourceId
+    : resources[0] ? String(resources[0].id) : ''
+  const [today] = useState(() => civilDate(new Date(), timeZone ?? 'UTC'))
+  // Until the visitor picks a day, show the nearest one with free time.
+  const [pickedDate, setDate] = useState<string | null>(null)
+  const date = pickedDate ?? slotsDate ?? today
+  const [selected, setSelected] = useState<BookingSlot | null>(null)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [receipt, setReceipt] = useState<{ serviceName?: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ start: string; end: string; resourceName?: string; serviceName?: string } | null>(null)
 
   useEffect(() => {
-    if (resourceId && date) loadSlots(resourceId, date)
-  }, [resourceId, date, loadSlots])
+    if (resourceId) loadSlots(resourceId, pickedDate ?? today, !pickedDate)
+  }, [resourceId, pickedDate, today, loadSlots])
 
+  const starts = new Map(slots.map((slot) => [slot.start, slot]))
+  const times = [...new Map([...slots, ...units].map((slot) => [slot.start, slot])).values()]
+    .sort((a, b) => a.start.localeCompare(b.start))
+
+  const onPickService = (id: number) => {
+    setServiceId(id)
+    setError(null)
+    setSelected(null)
+  }
 
   const onPickResource = (id: string) => {
     setResourceId(id)
@@ -66,7 +104,7 @@ export const BookingWidget = ({ apiBase, language, serviceId, catalogID, service
           startTime: selected.start,
           endTime: selected.end,
           service: serviceId,
-          catalog: catalogID,
+          catalog: serviceId ? catalogID : undefined,
           language,
           customer: { email, name, phone },
         }),
@@ -83,7 +121,12 @@ export const BookingWidget = ({ apiBase, language, serviceId, catalogID, service
         return
       }
       const data = await res.json().catch(() => null) as { booking?: { serviceSnapshot?: { name?: string } } } | null
-      setReceipt({ serviceName: data?.booking?.serviceSnapshot?.name })
+      setReceipt({
+        start: selected.start,
+        end: selected.end,
+        resourceName: resources.find(({ id }) => String(id) === resourceId)?.name,
+        serviceName: data?.booking?.serviceSnapshot?.name ?? (serviceId ? undefined : serviceName),
+      })
       setSelected(null)
       reload()
     } catch {
@@ -94,75 +137,131 @@ export const BookingWidget = ({ apiBase, language, serviceId, catalogID, service
   }
 
   return (
-    <div className={serviceId ? 'rounded-xl bg-white text-gray-800 p-3 sm:p-4' : 'max-w-2xl mx-auto p-6 bg-white border border-gray-200 rounded-xl shadow-lg'}>
-      <div className="flex flex-wrap justify-center items-center gap-4 mb-8">
-        <Suspense fallback={<p className="text-gray-500 animate-pulse text-center py-4">{messages.loadingResources}</p>}>
-          {resources.length > 0 && (
-            <ResourceSelector
-              resources={resources}
-              resourceId={resourceId}
-              onPickResource={onPickResource}
-            />
-          )}
-        </Suspense>
-        <DatePickerSelector
-          date={date}
-          language={language}
-          timeZone={timeZone}
-          onPickDate={onPickDate}
-        />
-      </div>
+    <div className={fixed.serviceId ? styles.widget : `${styles.widget} ${styles.card}`}>
+      {services && services.length > 0 && (
+        <label className={styles.service}>
+          <span>{messages.service}</span>
+          <select value={option?.id ?? NO_SERVICE} onChange={(e) => onPickService(Number(e.target.value))}>
+            {[...new Set(services.map(({ group }) => group))].map((group) => (
+              <optgroup key={group} label={group}>
+                {services.filter((entry) => entry.group === group).map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {[entry.name, entry.durationMinutes && `${entry.durationMinutes} ${messages.minutes}`, entry.priceLabel]
+                      .filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            <optgroup label={messages.otherGroup}>
+              <option value={NO_SERVICE}>{messages.noService}</option>
+            </optgroup>
+          </select>
+        </label>
+      )}
+      <Suspense fallback={<p className={styles.resource}>{messages.loadingResources}</p>}>
+        {resources.length > 0 && (
+          <ResourceSelector
+            resources={resources}
+            resourceId={resourceId}
+            language={language}
+            onPickResource={onPickResource}
+          />
+        )}
+      </Suspense>
+      <DatePickerSelector
+        date={date}
+        language={language}
+        timeZone={timeZone}
+        onPickDate={onPickDate}
+      />
 
-      {slotsError ? <p role="status">{messages.loadingError}</p> : loading ? (
-        <p className="text-gray-500 animate-pulse text-center py-4">{messages.loadingSlots}</p>
+      {slotsError ? <p className={styles.message} role="status">{messages.loadingError}</p> : loading ? (
+        <div aria-label={messages.loadingSlots} className={styles.slots} role="status">
+          {Array.from({ length: 12 }, (_, index) => <span key={index} className={styles.skeleton} />)}
+        </div>
+      ) : slots.length === 0 ? (
+        <p className={styles.message}>{messages.noSlots}</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-6">
-          {slots.map((s) => (
-            <button
-              key={s.start}
-              onClick={() => {
-                setError(null)
-                setSelected(s)
-              }}
-              className={`px-4 py-2 text-sm font-medium border rounded-md transition-all duration-200 ${
-                selected?.start === s.start
-                  ? 'bg-primary text-white border-primary hover:opacity-90 shadow-sm'
-                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {formatBookingTime(s.start, language, timeZone)}
-            </button>
-          ))}
-          {slots.length === 0 && <p className="text-gray-500 text-center py-8 italic col-span-full">{messages.noSlots}</p>}
+        <div className={styles.slots}>
+          {times.map((time) => {
+            const start = starts.get(time.start)
+            return (
+              <button
+                key={time.start}
+                type="button"
+                aria-pressed={selected?.start === time.start}
+                data-in-visit={(selected && time.start < selected.end && time.end > selected.start) || undefined}
+                disabled={!start}
+                onClick={() => {
+                  setError(null)
+                  if (start) setSelected(start)
+                }}
+                className={styles.slot}
+              >
+                {formatBookingTime(time.start, language, timeZone)}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {!loading && !slotsError && slots.length > 0 && times.length > slots.length && (
+        <p className={styles.note}>{messages.tooShort}</p>
+      )}
+
+      {selected?.ends && (
+        <div className={styles.lengths} role="group" aria-label={messages.slotCount}>
+          <p>{messages.slotCount}</p>
+          {messages.slots.map((label, index) => {
+            const end = selected.ends?.[index]
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={end === selected.end}
+                disabled={!end}
+                onClick={() => end && setSelected({ ...selected, end })}
+                className={styles.slot}
+              >
+                {label}
+              </button>
+            )
+          })}
         </div>
       )}
 
       {selected && (
-        <div className="mt-8 flex justify-center">
-          <BookingForm
-            selected={selected}
-            language={language}
-            timeZone={timeZone}
-            serviceName={serviceName}
-            email={email}
-            name={name}
-            phone={phone}
-            setEmail={setEmail}
-            setName={setName}
-            setPhone={setPhone}
-            onSubmit={submit}
-            submitting={submitting}
-            error={error}
-          />
-        </div>
+        <BookingForm
+          selected={selected}
+          language={language}
+          timeZone={timeZone}
+          serviceName={serviceName}
+          email={email}
+          name={name}
+          phone={phone}
+          setEmail={setEmail}
+          setName={setName}
+          setPhone={setPhone}
+          onSubmit={submit}
+          submitting={submitting}
+          error={error}
+        />
       )}
 
-      {!selected && error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
+      {!selected && error && <p className={styles.error} role="alert">{error}</p>}
 
-      {receipt && (
-        <div role="status" className="p-4 mt-6 bg-green-50 text-green-700 border border-green-200 rounded-md text-center font-medium">
-          <p>{messages.received}</p>
-          {receipt.serviceName && <p>{messages.service} <strong>{receipt.serviceName}</strong></p>}
+      {receipt && !selected && (
+        <div role="status" className={styles.receipt}>
+          <span className={styles.receiptIcon}><Check aria-hidden="true" /></span>
+          <div>
+            <p className={styles.receiptTitle}>{messages.received}</p>
+            <p className={styles.receiptDetails}>
+              <span>{formatBookingDay(receipt.start, language, timeZone)}, {formatBookingRange(receipt, language, timeZone)}</span>
+              {[receipt.resourceName, receipt.serviceName].filter(Boolean).map((detail) => (
+                <span key={detail}>{detail}</span>
+              ))}
+            </p>
+            <p className={styles.receiptNote}>{messages.receivedNote}</p>
+          </div>
         </div>
       )}
     </div>

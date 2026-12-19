@@ -1210,11 +1210,11 @@ export interface Schedule {
       }[]
     | null;
   /**
-   * Slot length in minutes
+   * Slot length in minutes. Services of this zone must last a whole number of slots.
    */
   slotDuration: number;
   /**
-   * Buffer in minutes
+   * Gap after every visit, in minutes. Start times repeat every slot length + gap.
    */
   bufferBetweenSlots?: number | null;
   exceptions?:

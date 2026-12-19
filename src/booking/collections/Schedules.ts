@@ -55,12 +55,16 @@ export const Schedules: CollectionConfig = {
       type: 'number',
       required: true,
       defaultValue: 30,
-      admin: { description: 'Slot length in minutes' },
+      admin: {
+        description: 'Slot length in minutes. Services of this zone must last a whole number of slots.',
+        components: { afterInput: ['/booking/admin/components/ScheduleFit#ScheduleFit'] },
+      },
     },
     {
       name: 'bufferBetweenSlots',
       type: 'number',
-      admin: { description: 'Buffer in minutes' },
+      min: 0,
+      admin: { description: 'Gap after every visit, in minutes. Start times repeat every slot length + gap.' },
     },
     {
       name: 'exceptions',

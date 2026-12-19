@@ -3,6 +3,13 @@ import type { PayloadEmailAdapter, SendEmailOptions } from 'payload'
 type BrevoResponse = { messageId: string }
 type BrevoRecipient = { email: string; name?: string }
 
+function maskEmail(email: string) {
+  const parts = /^([^@\s+]+)(\+[a-z0-9_-]+)?@[^@\s]+(\.[a-z]{2,})$/i.exec(email)
+  if (!parts) return '***@***'
+  const [, local, tag, suffix] = parts
+  return `${local.length > 2 ? local.slice(0, 2) : ''}***${tag ?? ''}@***${suffix}`
+}
+
 function recipients(value: SendEmailOptions['to']): BrevoRecipient[] {
   const entries = Array.isArray(value) ? value : value ? [value] : []
   return entries.flatMap((entry) => {
@@ -23,7 +30,7 @@ export function brevoAdapter(config: {
   fromAddress: string
   fromName: string
 }): PayloadEmailAdapter<BrevoResponse> {
-  return () => ({
+  return ({ payload }) => ({
     name: 'brevo',
     defaultFromAddress: config.fromAddress,
     defaultFromName: config.fromName,
@@ -37,6 +44,8 @@ export function brevoAdapter(config: {
       }
       const cc = recipients(message.cc)
       const bcc = recipients(message.bcc)
+      const maskedRecipients = [...to, ...cc, ...bcc].map(({ email }) => maskEmail(email))
+      payload.logger.info({ recipients: maskedRecipients }, 'Brevo email send attempted')
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'api-key': config.apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -51,10 +60,17 @@ export function brevoAdapter(config: {
           htmlContent: message.html,
           textContent: message.text,
         }),
+      }).catch(() => {
+        payload.logger.warn({ recipients: maskedRecipients }, 'Brevo email request failed')
+        throw new Error('Brevo email request failed.')
       })
-      if (response.status !== 201) throw new Error(`Brevo rejected email (HTTP ${response.status}).`)
+      if (response.status !== 201) {
+        payload.logger.warn({ recipients: maskedRecipients, status: response.status }, 'Brevo email rejected')
+        throw new Error(`Brevo rejected email (HTTP ${response.status}).`)
+      }
       const result = await response.json() as Partial<BrevoResponse>
       if (!result.messageId) throw new Error('Brevo returned no message ID.')
+      payload.logger.info({ recipients: maskedRecipients }, 'Brevo email accepted')
       return { messageId: result.messageId }
     },
   })

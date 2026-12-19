@@ -3,18 +3,9 @@ import type { Service, ServiceCatalogBlock } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 import type { Payload, PayloadRequest } from 'payload'
 
-const resourceIDs = (entry: Service) => (entry.resources ?? []).map(getRelationshipID).filter((id) => id != null)
+import { getCatalogResources } from './utils/catalogResources'
 
-export function getCatalogResources(entry: Service, entries: Map<number, Service>): number[] | null {
-  const own = resourceIDs(entry)
-  if (entry.level === 'group') return own
-
-  const parent = entries.get(getRelationshipID(entry.parent) ?? 0)
-  if (!parent || parent.level !== (entry.level === 'service' ? 'group' : 'service')) return null
-  const inherited = getCatalogResources(parent, entries)
-  if (inherited === null || entry.level === 'subservice' || !own.length) return inherited
-  return inherited.filter((id) => own.includes(id))
-}
+export { getCatalogResources }
 
 export async function loadCatalog(
   payload: Payload, tenant: number, locale: TenantLanguage, req?: PayloadRequest, overrideAccess = true,
@@ -41,7 +32,7 @@ export interface CatalogItem {
   price?: number | null
   durationMinutes?: number | null
   bookable: boolean
-  resources: { id: number; name: string }[]
+  resources: { id: number; name: string; description?: string | null }[]
 }
 
 export async function getPublicCatalog(
@@ -54,7 +45,7 @@ export async function getPublicCatalog(
   const [entries, { docs }] = await Promise.all([
     loadCatalog(payload, tenant, locale),
     payload.find({
-      collection: 'resources', depth: 0, pagination: false, select: { name: true },
+      collection: 'resources', depth: 0, pagination: false, select: { name: true, description: true },
       where: { tenant: { equals: tenant }, active: { equals: true } },
       sort: 'name',
     }),
@@ -68,7 +59,7 @@ export async function getPublicCatalog(
     const entry = id === undefined ? undefined : entries.get(id)
     if (!entry || entry.level !== level) return
     const allowed = getCatalogResources(entry, entries) ?? []
-    const resources = docs.filter(({ id }) => allowed.includes(id)).map(({ id, name }) => ({ id, name }))
+    const resources = docs.filter(({ id }) => allowed.includes(id)).map(({ id, name, description }) => ({ id, name, description }))
     return {
       id: entry.id,
       serviceId: entry.id,

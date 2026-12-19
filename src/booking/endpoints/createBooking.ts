@@ -43,6 +43,11 @@ export const createBookingEndpoint: Endpoint = {
       return Response.json({ error: 'resource, startTime, customer.email required' }, { status: 400 })
     }
 
+    const phone = typeof body.customer?.phone === 'string' ? body.customer.phone.trim() : ''
+    if (!tenant.staff && phone.replace(/\D/g, '').length < 9) {
+      return Response.json({ error: 'customer.phone required' }, { status: 400 })
+    }
+
     const startTime = new Date(body.startTime)
     if (Number.isNaN(startTime.getTime())) {
       return Response.json({ error: 'invalid startTime' }, { status: 400 })
@@ -52,7 +57,7 @@ export const createBookingEndpoint: Endpoint = {
       const { booking } = await createBooking(req, {
         ...tenant, resourceId, serviceId, catalogID, startTime, email, endTime: body.endTime,
         name: typeof body.customer?.name === 'string' ? body.customer.name : undefined,
-        phone: typeof body.customer?.phone === 'string' ? body.customer.phone : undefined,
+        phone: phone || undefined,
         language: body.language === 'en' ? 'en' : 'uk',
       })
       return Response.json({ booking }, { status: 201 })
@@ -100,10 +105,10 @@ export async function createBooking(req: PayloadRequest, {
     if ('error' in result && result.error) throw new APIError(result.error, result.status, undefined, true)
     const { schedule, slots, snapshot } = result
     if (!schedule) throw new APIError('no schedule for resource', 400, undefined, true)
-    const slot = slots.find(({ start, end }) =>
-      +start === +startTime && (snapshot || typeof endTime !== 'string' || +end === +new Date(endTime)),
-    )
-    if (!slot) throw new APIError('slot unavailable', 409, undefined, true)
+    const slot = slots.find(({ start }) => +start === +startTime)
+    const end = snapshot || typeof endTime !== 'string' ? slot?.end
+      : (slot?.ends ?? (slot ? [slot.end] : [])).find((option) => +option === +new Date(endTime))
+    if (!end) throw new APIError('slot unavailable', 409, undefined, true)
 
     const customers = await req.payload.find({
       ...access,
@@ -156,7 +161,7 @@ export async function createBooking(req: PayloadRequest, {
         resource: resourceId,
         customer: customer.id,
         startTime: startTime.toISOString(),
-        endTime: slot.end.toISOString(),
+        endTime: end.toISOString(),
         status: staff ? 'confirmed' : 'pending',
         createdBy: staff ? 'admin' : 'customer',
         expiresAt: expiresAt?.toISOString() ?? null,

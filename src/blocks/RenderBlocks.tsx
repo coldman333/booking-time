@@ -1,7 +1,7 @@
 import type { PublicTenant } from '@/site/resolvePublicTenant'
 import React, { Fragment } from 'react'
 
-import type { Page } from '@/payload-types'
+import type { Page, ServiceCatalogBlock } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 import { FAQBlock } from '@/blocks/FAQ/Component'
@@ -42,6 +42,11 @@ export const RenderBlocks: React.FC<{
       ? '#lead'
       : `${language === 'en' ? '/en' : ''}/booking#lead`)
     const firstPricing = blocks.findIndex((block) => block.blockType === 'pricing')
+    // Stable targets for hero links on tenant sites: #booking and #pricing.
+    const firstBooking = blocks.findIndex((block) => block.blockType === 'booking')
+    const firstCatalog = blocks.findIndex((block) => block.blockType === 'serviceCatalog')
+    const bookingCatalog = blocks.find((block) => block.blockType === 'serviceCatalog' && block.showBooking !== false) as
+      ServiceCatalogBlock | undefined
     return (
       <Fragment>
         {blocks.map((block, index) => {
@@ -55,11 +60,15 @@ export const RenderBlocks: React.FC<{
           }
 
           if (blockType === 'serviceCatalog') {
-            return tenant ? <ServiceCatalogComponent key={block.id ?? index} {...block} tenant={tenant} language={language ?? 'uk'} preview={preview} /> : null
+            return tenant ? (
+              <div key={block.id ?? index} id={index === firstCatalog ? 'pricing' : undefined}>
+                <ServiceCatalogComponent {...block} tenant={tenant} language={language ?? 'uk'} preview={preview} />
+              </div>
+            ) : null
           }
 
           if (blockType === 'booking') {
-            return <div key={index}><BookingBlock {...block} language={language} /></div>
+            return <div key={index} id={tenant && index === firstBooking ? 'booking' : undefined}><BookingBlock {...block} language={language} tenant={tenant} catalog={bookingCatalog} /></div>
           }
 
           if (blockType && blockType in blockComponents) {

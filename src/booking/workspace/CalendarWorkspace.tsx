@@ -34,7 +34,7 @@ type Column = { date: string; resource: string }
 type FormState = { position: Position; booking?: CalendarBooking }
 
 function bookingService(booking: CalendarBooking, copy: WorkspaceMessages) {
-  return { name: booking.serviceName ?? copy.noService, price: booking.priceLabel }
+  return { name: booking.serviceName ?? copy.serviceNotChosen, price: booking.priceLabel }
 }
 
 export function CalendarDialog({ title, close, children, closeLabel }: { title: string; close: () => void; children: ReactNode; closeLabel: string }) {

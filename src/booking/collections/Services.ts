@@ -1,5 +1,6 @@
-import { APIError, type CollectionConfig } from 'payload'
+import { APIError, ValidationError, type CollectionConfig } from 'payload'
 
+import { slotFit } from '../utils/slotFit'
 import { enforceTenant, getRelationshipID, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 
 const wholeNumber = (min: number, max: number) => (value?: number | null) =>
@@ -64,7 +65,7 @@ export const Services: CollectionConfig = {
       },
     },
     { name: 'price', label: { en: 'Price in minor currency units', uk: 'Ціна в мінімальних одиницях валюти' }, type: 'number', min: 0, validate: wholeNumber(0, 2_147_483_647) },
-    { name: 'durationMinutes', label: { en: 'Duration (min)', uk: 'Тривалість (хв)' }, type: 'number', min: 1, validate: wholeNumber(1, 1440) },
+    { name: 'durationMinutes', label: { en: 'Duration (min)', uk: 'Тривалість (хв)' }, type: 'number', min: 1, validate: wholeNumber(1, 1440), admin: { components: { afterInput: ['/booking/admin/components/DurationFit#DurationFit'] } } },
     { name: 'bufferMinutes', label: { en: 'Buffer after booking (min)', uk: 'Буфер після запису (хв)' }, type: 'number', defaultValue: 0, min: 0, validate: wholeNumber(0, 1440) },
     { name: 'sortOrder', label: { en: 'Sort order', uk: 'Порядок' }, type: 'number', defaultValue: 0, min: 0, validate: wholeNumber(0, 2_147_483_647) },
     { name: 'active', label: { en: 'Visible in catalog', uk: 'Показувати в каталозі' }, type: 'checkbox', defaultValue: false },
@@ -110,6 +111,28 @@ export const Services: CollectionConfig = {
           const allowed = values.level === 'group' ? resourceIDs : own.length ? own.filter((id) => inherited.includes(id)) : inherited
           if (!values.durationMinutes || !allowed.length) {
             throw new APIError('Set a duration and at least one available resource.', 400, undefined, true)
+          }
+          // Renaming or hiding a service stays possible after its zone's slot length changed.
+          const unchanged = operation === 'update' && originalDoc.bookable &&
+            originalDoc.durationMinutes === values.durationMinutes &&
+            getRelationshipID(originalDoc.parent) === parentID &&
+            [...(originalDoc.resources ?? [])].map(getRelationshipID).sort().join() === [...resourceIDs].sort().join()
+          if (!unchanged) {
+            const { docs: schedules } = await req.payload.find({
+              collection: 'schedules', req, depth: 0, pagination: false, select: { slotDuration: true },
+              where: { tenant: { equals: tenant }, resource: { in: allowed } },
+            })
+            const lengths = [...new Set(schedules.map(({ slotDuration }) => slotDuration))].sort((a, b) => a - b)
+            const misfit = lengths.find((length) => slotFit(values.durationMinutes, length)?.idle)
+            if (misfit) {
+              const options = slotFit(values.durationMinutes, misfit)?.suggestions.join(' / ')
+              throw new ValidationError({ collection: 'services', errors: [{
+                path: 'durationMinutes',
+                message: req.i18n?.language === 'en'
+                  ? `The duration must be a whole number of ${misfit}-minute slots, for example ${options} min.`
+                  : `Тривалість має бути кратна слоту ${misfit} хв, наприклад ${options} хв.`,
+              }] }, req.t)
+            }
           }
         }
         return data

@@ -1,17 +1,16 @@
 import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import { APIError, type Access, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
+import { getRelationshipID } from '@/utilities/relationshipID'
+
+export { getRelationshipID }
+
 export type TenantRole = 'tenant-admin' | 'staff'
 
 type TenantUser = {
   collection?: string
   roles?: string[] | null
   tenants?: { tenant: unknown; roles?: TenantRole[] | null }[] | null
-}
-
-export function getRelationshipID(value: unknown): number | undefined {
-  const id = value !== null && typeof value === 'object' && 'id' in value ? value.id : value
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : undefined
 }
 
 export function isSuperAdmin(user: TenantUser | null | undefined): boolean {

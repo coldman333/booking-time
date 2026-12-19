@@ -114,9 +114,10 @@ button.row[aria-expanded='true'] {
 }
 
 .booking {
-  background: var(--background);
+  background: var(--card);
   border: 1px solid var(--rule);
-  border-radius: .9rem;
+  border-radius: calc(var(--radius) * 1.6);
+  box-shadow: 0 24px 48px -28px color-mix(in srgb, currentColor 45%, transparent);
   padding: clamp(1rem, 3vw, 1.6rem);
   position: relative;
   z-index: 1;

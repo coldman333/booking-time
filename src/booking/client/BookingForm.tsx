@@ -2,7 +2,8 @@
 
 import React from 'react'
 import type { TenantLanguage } from '@/site/sitePaths'
-import { bookingMessages, formatBookingTime } from './bookingMessages'
+import { bookingMessages, formatBookingRange } from './bookingMessages'
+import styles from './booking-widget.module.css'
 
 interface BookingFormProps {
   selected: { start: string; end: string }
@@ -37,54 +38,40 @@ export const BookingForm = ({
 }: BookingFormProps) => {
   const messages = bookingMessages[language ?? 'uk']
   return (
-    <div className="p-6 border border-gray-200 rounded-lg bg-white shadow-sm max-w-md w-full">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <h3 className="text-lg font-semibold text-gray-800">
-          {messages.reserve} {formatBookingTime(selected.start, language, timeZone)}
-        </h3>
-        {serviceName && <p className="text-sm text-gray-700">{messages.service} <strong>{serviceName}</strong></p>}
-
-        <div className="flex flex-col gap-1">
-          <input
-            type="email"
-            required
-            placeholder={messages.email}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder={messages.name}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <input
-            placeholder={messages.phone}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-          />
-        </div>
-
-        {error && (
-          <p className="text-sm text-red-600">{error}</p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full py-2 px-4 bg-primary text-white font-medium rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
-        >
-          {submitting ? messages.submitting : messages.submit}
-        </button>
-      </form>
-    </div>
+    <form onSubmit={onSubmit} className={styles.form}>
+      <h3>{messages.reserve} {formatBookingRange(selected, language, timeZone)}</h3>
+      {serviceName && <p>{messages.service} <strong>{serviceName}</strong></p>}
+      <input
+        type="tel"
+        required
+        autoComplete="tel"
+        pattern="(?:[^0-9]*[0-9]){9,}[^0-9]*"
+        title={messages.phone}
+        aria-label={messages.phone}
+        placeholder={messages.phone}
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <input
+        type="email"
+        required
+        autoComplete="email"
+        aria-label={messages.email}
+        placeholder={messages.email}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <input
+        autoComplete="name"
+        aria-label={messages.name}
+        placeholder={messages.name}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <button type="submit" disabled={submitting} className={styles.submit}>
+        {submitting ? messages.submitting : messages.submit}
+      </button>
+    </form>
   )
 }

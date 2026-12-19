@@ -14,13 +14,13 @@ export const resourcesEndpoint: Endpoint = {
       req,
       overrideAccess: !tenant.staff,
       where: { tenant: { equals: tenant.tenantId }, active: { equals: true } },
-      select: { name: true },
+      select: { name: true, description: true },
       pagination: false,
       depth: 0,
       sort: 'name',
     })
 
-    return Response.json({ docs: docs.map(({ id, name }) => ({ id, name })) }, {
+    return Response.json({ docs: docs.map(({ id, name, description }) => ({ id, name, description })) }, {
       headers: { 'Cache-Control': 'no-store' },
     })
   },

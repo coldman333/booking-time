@@ -108,7 +108,7 @@ describe('staff workspace tenant isolation', () => {
   })
 
   it('shows a public pending booking in its own workspace', async () => {
-    const req = await createLocalReq({ req: { headers: new Headers({ host: `${a.slug}.booking-test.local` }), json: async () => ({ resource: resourceA, startTime: '2030-01-03T10:00:00.000Z', customer: { email: `public-${suffix}@example.com`, name: 'Public customer' } }) } }, payload)
+    const req = await createLocalReq({ req: { headers: new Headers({ host: `${a.slug}.booking-test.local` }), json: async () => ({ resource: resourceA, startTime: '2030-01-03T10:00:00.000Z', customer: { email: `public-${suffix}@example.com`, phone: '+380000000000', name: 'Public customer' } }) } }, payload)
     const created = await createBookingEndpoint.handler(req)
     expect(created.status).toBe(201)
     const calendar = await (await call(a, 'action=calendar&from=2030-01-03&to=2030-01-04')).json()

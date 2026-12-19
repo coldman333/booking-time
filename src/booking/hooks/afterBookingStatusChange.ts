@@ -2,15 +2,9 @@ import type { CollectionAfterChangeHook } from 'payload'
 
 import type { Booking } from '@/payload-types'
 import { getRelationshipID } from '@/access/tenantAccess'
-import { BOOKING_COLLECTION_SLUG, type BookingStatus } from '../types'
-
-const statusLabels: Record<BookingStatus, string> = {
-  pending: 'Pending confirmation',
-  confirmed: 'Confirmed',
-  rejected: 'Rejected',
-  cancelled: 'Cancelled',
-  expired: 'Expired',
-}
+import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
+import { BOOKING_COLLECTION_SLUG } from '../types'
+import { bookingStatusEmail } from './bookingStatusEmail'
 
 export const afterBookingStatusChange: CollectionAfterChangeHook<Booking> = async ({
   doc,
@@ -23,7 +17,8 @@ export const afterBookingStatusChange: CollectionAfterChangeHook<Booking> = asyn
 
   const tenantId = getRelationshipID(doc.tenant)
   const customerId = getRelationshipID(doc.customer)
-  if (!tenantId || !customerId) return doc
+  const resourceId = getRelationshipID(doc.resource)
+  if (!tenantId || !customerId || !resourceId) return doc
 
   try {
     const scope = { tenant: { equals: tenantId } }
@@ -49,15 +44,41 @@ export const afterBookingStatusChange: CollectionAfterChangeHook<Booking> = asyn
     })
     if (!customer?.email) return doc
 
-    const status = statusLabels[doc.status]
-    const serviceName = doc.serviceSnapshot?.name
-    await req.payload.sendEmail({
-      to: customer.email,
-      subject: `Booking ${status}`,
-      ...(serviceName
-        ? { text: `Your booking on ${doc.startTime} is now: ${status}.\nService: ${serviceName}` }
-        : { html: `<p>Your booking on <strong>${doc.startTime}</strong> is now: <strong>${status}</strong>.</p>` }),
+    const read = { limit: 1, depth: 0, req, overrideAccess: true } as const
+    const [tenants, resources, pages] = await Promise.all([
+      req.payload.find({ ...read, collection: 'tenants', where: { id: { equals: tenantId } } }),
+      req.payload.find({ ...read, collection: 'resources', where: { ...scope, id: { equals: resourceId } },
+        select: { name: true } }),
+      req.payload.find({ ...read, collection: 'pages', locale: 'uk', draft: false,
+        where: { ...scope, slug: { equals: 'home' }, _status: { equals: 'published' } },
+        select: { brand: true } }),
+    ])
+    const tenant = tenants.docs[0]
+    if (!tenant) return doc
+    const brand = pages.docs[0]?.brand
+    const logoID = getRelationshipID(brand?.logo)
+    let logoURL: string | undefined
+    if (logoID) {
+      const { docs: [logo] } = await req.payload.find({
+        ...read, collection: 'media', where: { ...scope, id: { equals: logoID } }, select: { url: true },
+      })
+      const origin = getTenantSiteOrigin(tenant)
+      if (logo?.url && origin) {
+        const url = new URL(logo.url, origin)
+        if (url.protocol === 'https:') logoURL = url.href
+      }
+    }
+
+    const message = bookingStatusEmail({
+      booking: doc,
+      organization: tenant.name,
+      slug: tenant.slug,
+      timeZone: tenant.timeZone ?? 'Europe/Kyiv',
+      resource: resources.docs[0]?.name,
+      color: brand?.primaryColor,
+      logoURL,
     })
+    await req.payload.sendEmail({ to: customer.email, ...message })
   } catch (err) {
     req.payload.logger.error({ err, bookingId: doc.id, tenantId }, 'Failed to send booking status email')
   }

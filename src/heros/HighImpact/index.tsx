@@ -9,6 +9,8 @@ import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { cn } from '@/utilities/ui'
 
+import styles from './high-impact.module.css'
+
 export const HighImpactHero: React.FC<Page['hero'] & { tenantSite?: boolean }> = ({
   links, media, richText, tenantSite,
 }) => {
@@ -19,31 +21,22 @@ export const HighImpactHero: React.FC<Page['hero'] & { tenantSite?: boolean }> =
   }, [setHeaderTheme])
 
   return (
-    <div
-      className={cn('relative flex items-center justify-center text-white', !tenantSite && '-mt-[10.4rem]')}
-      data-theme="dark"
-    >
-      <div className="container mb-8 z-10 relative flex items-center justify-center">
-        <div className="max-w-[36.5rem] md:text-center">
-          {richText && <RichText className="mb-6" data={richText} enableGutter={false} />}
-          {Array.isArray(links) && links.length > 0 && (
-            <ul className="flex md:justify-center gap-4">
-              {links.map(({ link }, i) => {
-                return (
-                  <li key={i}>
-                    <CMSLink {...link} />
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
-      <div className="min-h-[80vh] select-none">
-        {media && typeof media === 'object' && (
-          <Media fill imgClassName="-z-10 object-cover" priority resource={media} />
+    <section className={cn(styles.hero, !tenantSite && '-mt-[10.4rem]')} data-hero="highImpact" data-theme="dark">
+      {media && typeof media === 'object' && (
+        <Media fill imgClassName={styles.image} priority resource={media} size="100vw" />
+      )}
+      <div className={cn('container', styles.content)}>
+        {richText && <RichText className={styles.text} data={richText} enableGutter={false} />}
+        {Array.isArray(links) && links.length > 0 && (
+          <ul className={styles.actions}>
+            {links.map(({ id, link }, i) => (
+              <li key={id ?? i}>
+                <CMSLink {...link} className={cn(styles.button, link.appearance === 'outline' && styles.outline)} />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-    </div>
+    </section>
   )
 }
