@@ -1,0 +1,1018 @@
+{
+  "demo-barbershop": {
+    "zones": {
+      "1": {
+        "name": "Chair 1",
+        "description": null,
+        "schedule": {
+          "slotDuration": 45,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "2",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "3",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "4",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "5",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "6",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "7",
+              "startTime": "10:00",
+              "endTime": "19:00"
+            }
+          ]
+        }
+      },
+      "2": {
+        "name": "Chair 2",
+        "description": null,
+        "schedule": {
+          "slotDuration": 45,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "2",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "3",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "4",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "5",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "6",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "7",
+              "startTime": "09:00",
+              "endTime": "18:00"
+            }
+          ]
+        }
+      },
+      "3": {
+        "name": "Chair 3",
+        "description": null,
+        "schedule": {
+          "slotDuration": 45,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "2",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "3",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "4",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "5",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "6",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            },
+            {
+              "day": "7",
+              "startTime": "11:00",
+              "endTime": "20:00"
+            }
+          ]
+        }
+      }
+    },
+    "services": {
+      "group: Борода та комплекси": {
+        "durationMinutes": null,
+        "bufferMinutes": 0,
+        "zones": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "group: Стрижки": {
+        "durationMinutes": null,
+        "bufferMinutes": 0,
+        "zones": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "service: Гоління гарячим рушником": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Дитяча стрижка": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Класична стрижка": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Корекція контурів": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Миття й укладка": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Моделювання бороди": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Подовжена стрижка ножицями": {
+        "durationMinutes": 90,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Стрижка + борода": {
+        "durationMinutes": 90,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Стрижка фейд": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "subservice: Стрижка машинкою": {
+        "durationMinutes": 45,
+        "bufferMinutes": 0,
+        "zones": []
+      }
+    },
+    "contact": {
+      "email": "vteplyi@gmail.com",
+      "phone": "+38 (093) 56-66-728",
+      "address": "192, Sofiivska str"
+    },
+    "pages": {
+      "uk": {
+        "hero": {
+          "type": "highImpact",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "tag": "h1",
+                  "type": "heading",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Ідеальна стрижка та бездоганна борода",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Класичні техніки, гарячий рушник, небезпечна бритва та правильна атмосфера. Підберемо образ, який підкреслить твій характер.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr",
+                  "textStyle": "",
+                  "textFormat": 0
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [],
+                  "direction": null,
+                  "textStyle": "",
+                  "textFormat": 0
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "links": [
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#booking",
+                "label": "Записатися онлайн",
+                "appearance": "default"
+              }
+            },
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#pricing",
+                "label": "Дивитись ціни",
+                "appearance": "outline"
+              }
+            }
+          ],
+          "picture": true
+        },
+        "booking": {
+          "title": "Запис до барбера",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Час оновити стрижку чи освіжити контур бороди? Оберіть зручний час для візиту до барбершопу.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Оберіть послугу, крісло, дату й час, а потім залиште контакти. Календар показує лише той час, якого вистачить на обрану послугу.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          }
+        },
+        "faq": {
+          "heading": "Часті запитання",
+          "items": [
+            {
+              "question": "Як записатися?",
+              "answer": "Оберіть послугу, доступне крісло, дату й час. Залиште телефон та електронну пошту й надішліть заявку."
+            },
+            {
+              "question": "Скільки триває візит?",
+              "answer": "Тривалість указана біля кожної послуги. Класична стрижка займає 45 хвилин, а стрижка з оформленням бороди — 90 хвилин."
+            },
+            {
+              "question": "Що входить у комплекс «Стрижка + борода»?",
+              "answer": "За один візит зробимо стрижку, укладку та оформлення бороди."
+            },
+            {
+              "question": "Коли запис підтверджено?",
+              "answer": "Після надсилання заявка очікує підтвердження. Про зміну статусу повідомимо електронною поштою."
+            }
+          ]
+        },
+        "pictureBlock": false
+      },
+      "en": {
+        "hero": {
+          "type": "highImpact",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "tag": "h1",
+                  "type": "heading",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "A sharp haircut and a well-groomed beard",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Classic techniques, a hot towel and a straight razor. Find a look that feels like you and book a time at Demo Barber Shop.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr",
+                  "textFormat": 0
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "links": [
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#booking",
+                "label": "Book online",
+                "appearance": "default"
+              }
+            },
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#pricing",
+                "label": "View prices",
+                "appearance": "outline"
+              }
+            }
+          ],
+          "picture": true
+        },
+        "booking": {
+          "title": "Book a barber appointment",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Time for a haircut or a beard tidy-up? Choose a time that works for your next barbershop visit.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Choose a service, chair, date and time, then leave your contact details. The calendar only shows times long enough for the selected service.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          }
+        },
+        "faq": {
+          "heading": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I book?",
+              "answer": "Choose a service, an available chair, a date and a time. Enter your phone and email, then submit your request."
+            },
+            {
+              "question": "How long does a visit take?",
+              "answer": "The duration is shown next to each service. A classic haircut takes 45 minutes, and a haircut with beard shaping takes 90 minutes."
+            },
+            {
+              "question": "What is included in the haircut and beard package?",
+              "answer": "Your visit includes a haircut, styling and beard shaping."
+            },
+            {
+              "question": "When is my booking confirmed?",
+              "answer": "After you submit your request, it is pending confirmation. We will email you when its status changes."
+            }
+          ]
+        },
+        "pictureBlock": true
+      }
+    }
+  },
+  "demo-tire-service": {
+    "zones": {
+      "1": {
+        "name": "Бокс 1",
+        "description": "Легкові авто. Майстер Андрій",
+        "schedule": {
+          "slotDuration": 30,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "2",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "3",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "4",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "5",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "6",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            },
+            {
+              "day": "7",
+              "startTime": "10:00",
+              "endTime": "18:00"
+            }
+          ]
+        }
+      },
+      "2": {
+        "name": "Бокс 2",
+        "description": "Легкові авто та кросовери. Майстер Олег",
+        "schedule": {
+          "slotDuration": 30,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "2",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "3",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "4",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "5",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "6",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            {
+              "day": "7",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            }
+          ]
+        }
+      },
+      "3": {
+        "name": "Бокс 3",
+        "description": "Позашляховики та мікроавтобуси. Майстер Максим",
+        "schedule": {
+          "slotDuration": 30,
+          "bufferBetweenSlots": 0,
+          "weeklyHours": [
+            {
+              "day": "1",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "2",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "3",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "4",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "5",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "6",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            },
+            {
+              "day": "7",
+              "startTime": "11:00",
+              "endTime": "19:00"
+            }
+          ]
+        }
+      }
+    },
+    "services": {
+      "group: Балансування та ремонт": {
+        "durationMinutes": null,
+        "bufferMinutes": 0,
+        "zones": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "group: Сезонні роботи": {
+        "durationMinutes": null,
+        "bufferMinutes": 0,
+        "zones": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "service: Балансування колеса": {
+        "durationMinutes": 30,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Балансування чотирьох коліс": {
+        "durationMinutes": 60,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Заміна вентиля": {
+        "durationMinutes": 30,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Заміна шин для SUV": {
+        "durationMinutes": 90,
+        "bufferMinutes": 0,
+        "zones": [
+          "2",
+          "3"
+        ]
+      },
+      "service: Перевірка тиску й герметичності": {
+        "durationMinutes": 30,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Перестановка коліс": {
+        "durationMinutes": 30,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Ремонт проколу": {
+        "durationMinutes": 30,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "service: Сезонна заміна шин": {
+        "durationMinutes": 60,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "subservice: Легковий автомобіль R15–R16": {
+        "durationMinutes": 60,
+        "bufferMinutes": 0,
+        "zones": []
+      },
+      "subservice: Легковий автомобіль R17–R18": {
+        "durationMinutes": 60,
+        "bufferMinutes": 0,
+        "zones": []
+      }
+    },
+    "contact": {
+      "email": "info@demo-tire.example",
+      "phone": "+38 (067) 000-00-00",
+      "address": "просп. Степана Бандери, 8, Київ"
+    },
+    "pages": {
+      "uk": {
+        "hero": {
+          "type": "highImpact",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "tag": "h1",
+                  "type": "heading",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Шиномонтаж за попереднім записом",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Сезонна заміна шин, балансування коліс і ремонт проколів. Обирайте зручний час для візиту до Demo Tire Service",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr",
+                  "textStyle": "",
+                  "textFormat": 0
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "links": [
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#booking",
+                "label": "Бронювання",
+                "appearance": "default"
+              }
+            },
+            {
+              "link": {
+                "type": "custom",
+                "newTab": null,
+                "url": "#pricing",
+                "label": "Дивитись ціни",
+                "appearance": "outline"
+              }
+            }
+          ],
+          "picture": true
+        },
+        "booking": {
+          "title": "Запис на шиномонтаж",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Потрібно замінити шини, збалансувати колеса чи перевірити прокол? Оберіть вільний час у майстерні, щоб спланувати візит заздалегідь.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Оберіть послугу, бокс, дату й час, а потім залиште контакти. Календар показує лише той час, якого вистачить на обрану роботу.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          }
+        },
+        "faq": {
+          "heading": "Часті запитання",
+          "items": [
+            {
+              "question": "Як вибрати послугу для свого авто?",
+              "answer": "Перевірте маркування на боковині шини. Для легкового авто з колесами R15 або R16 можна вибрати відповідну підпослугу."
+            },
+            {
+              "question": "Що входить у сезонну заміну шин?",
+              "answer": "Демонтаж, монтаж і балансування комплекту. Ціна та тривалість указані біля обраної послуги."
+            },
+            {
+              "question": "Можна записатися на ремонт одного колеса?",
+              "answer": "Так. Оберіть ремонт проколу або балансування одного колеса. Можливість ремонту шини визначаємо після огляду."
+            },
+            {
+              "question": "Коли запис підтверджено?",
+              "answer": "Після надсилання заявка очікує підтвердження. Про зміну статусу повідомимо електронною поштою."
+            }
+          ]
+        },
+        "pictureBlock": false
+      },
+      "en": {
+        "hero": {
+          "type": "lowImpact",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "tag": "h1",
+                  "type": "heading",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Tire service by appointment",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Seasonal tire changes, wheel balancing and puncture repairs. Choose a convenient time to visit Demo Tire Service.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr",
+                  "textFormat": 0
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "links": [],
+          "picture": false
+        },
+        "booking": {
+          "title": "Book a tire service",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Need a tire change, wheel balancing or a puncture check? Choose an available time at the workshop and plan your visit ahead.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Choose a service, bay, date and time, then leave your contact details. The calendar only shows times long enough for the selected work.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          }
+        },
+        "faq": {
+          "heading": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I choose the right service for my car?",
+              "answer": "Check the marking on the tire sidewall. For a passenger car with R15 or R16 wheels, choose the matching option."
+            },
+            {
+              "question": "What is included in a seasonal tire change?",
+              "answer": "Removal, mounting and balancing for a full set. The price and duration are shown next to your selected service."
+            },
+            {
+              "question": "Can I book a repair for one wheel?",
+              "answer": "Yes. Choose puncture repair or balancing for one wheel. We’ll inspect the tire to see whether it can be repaired."
+            },
+            {
+              "question": "When is my booking confirmed?",
+              "answer": "After you submit your request, it is pending confirmation. We will email you when its status changes."
+            }
+          ]
+        },
+        "pictureBlock": true
+      }
+    }
+  }
+}
