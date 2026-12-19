@@ -1,17 +1,21 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { CalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
 import { getCatalogResources, loadCatalog } from '@/booking/catalog'
 import { getDemoClock, type DemoCalendarData } from '@/booking/workspace/demoCalendar'
+import { workspaceOrigin, workspacePath } from '@/booking/workspace/session'
 import { Media } from '@/components/Media'
 import { Button } from '@/components/ui/button'
 import { getRelationshipID } from '@/access/tenantAccess'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
-import { isTenantLanguage, tenantLanguages, workspaceLoginPagePath } from '@/site/sitePaths'
+import { isTenantLanguage, tenantLanguages } from '@/site/sitePaths'
+
+// These sites show a public calendar with sample visits; every other site opens its real one.
+const sampleCalendarTenants = new Set(['demo-barbershop'])
 
 type Props = { params: Promise<{ tenant: string; lang: string }> }
 
@@ -31,6 +35,8 @@ export default async function WorkspaceCalendarPage({ params }: Props) {
   const requestHeaders = await headers()
   const tenant = await resolvePublicTenant({ payload, headers: requestHeaders })
   if (!tenant || tenant.slug !== slug) notFound()
+  const teamCalendar = `${workspaceOrigin()}${workspacePath(lang, tenant.slug)}`
+  if (!sampleCalendarTenants.has(tenant.slug)) redirect(teamCalendar)
 
   // Use the same tenant scope and public name projection as the booking resources endpoint.
   const [{ docs: resources }, catalog] = await Promise.all([
@@ -61,7 +67,7 @@ export default async function WorkspaceCalendarPage({ params }: Props) {
   const initialClock = getDemoClock()
   const teamEntry = (
     <Button asChild size="sm" variant="outline">
-      <a href={`${workspaceLoginPagePath}?lang=${lang}`}>{lang === 'en' ? 'Team sign-in' : 'Вхід для команди'}</a>
+      <a href={teamCalendar}>{lang === 'en' ? 'Team sign-in' : 'Вхід для команди'}</a>
     </Button>
   )
 

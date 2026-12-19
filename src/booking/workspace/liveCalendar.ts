@@ -73,6 +73,8 @@ export function writeErrorMessage(error: unknown, copy: (typeof workspaceLiveMes
   return copy.saveFailed
 }
 
+/** How often an open calendar looks for new requests from the site. */
+const refreshInterval = 15_000
 const tones = ['mint', 'lilac', 'sky', 'sand']
 const clockFor = (timeZone: string) => new Intl.DateTimeFormat('en-GB', {
   timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -161,6 +163,7 @@ export function useLiveCalendar({ tenant, language, date, mode, selected, setClo
   const [calendar, setCalendar] = useState<Result<RemoteCalendar>>()
   const [detail, setDetail] = useState<Result<RemoteCustomer | false>>()
   const [revision, setRevision] = useState(0)
+  const [refresh, setRefresh] = useState(0)
   const [detailRevision, setDetailRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ id: number; message: string }>()
@@ -194,9 +197,25 @@ export function useLiveCalendar({ tenant, language, date, mode, selected, setClo
     const controller = new AbortController()
     void getWorkspaceData<RemoteCalendar>(endpoint, { action: 'calendar', from, to }, controller.signal)
       .then((data) => { if (!controller.signal.aborted) setCalendar({ key, data }) })
-      .catch(() => { if (!controller.signal.aborted) setCalendar({ key, data: null }) })
+      .catch(() => {
+        // A failed background refresh keeps the calendar that is already on screen.
+        if (!controller.signal.aborted) setCalendar((current) => current?.key === key && current.data ? current : { key, data: null })
+      })
     return () => controller.abort()
-  }, [endpoint, from, key, revision, to])
+  }, [endpoint, from, key, refresh, revision, to])
+
+  useEffect(() => {
+    if (!endpoint) return
+    const update = () => {
+      if (document.visibilityState === 'visible' && !mutation.current) setRefresh((current) => current + 1)
+    }
+    const timer = window.setInterval(update, refreshInterval)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [endpoint])
 
   useEffect(() => {
     if (!endpoint || selected === null) return
