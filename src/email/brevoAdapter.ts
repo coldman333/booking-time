@@ -1,18 +1,19 @@
 import type { PayloadEmailAdapter, SendEmailOptions } from 'payload'
 
 type BrevoResponse = { messageId: string }
+type BrevoRecipient = { email: string; name?: string }
 
-function recipients(value: SendEmailOptions['to']) {
+function recipients(value: SendEmailOptions['to']): BrevoRecipient[] {
   const entries = Array.isArray(value) ? value : value ? [value] : []
   return entries.flatMap((entry) => {
     if (typeof entry !== 'string') return [{ email: entry.address, name: entry.name }]
-    return entry.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).flatMap((part) => {
+    return entry.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).flatMap<BrevoRecipient>((part) => {
       const address = part.trim()
       if (!address) return []
       const named = /^(.*?)<([^<>]+)>$/.exec(address)
       return named
         ? [{ email: named[2].trim(), name: named[1].trim().replace(/^"|"$/g, '') }]
-        : [{ email: address, name: undefined }]
+        : [{ email: address }]
     })
   })
 }
