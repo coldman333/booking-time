@@ -37,7 +37,6 @@ const copy = {
     intro: (count: number) => `Пільгових платіжних періодів: ${count}`,
     afterIntro: 'Далі',
     recommended: 'Рекомендовано',
-    premiumLead: 'Усе зі Standard, плюс більше зон, SMS і синхронізація з календарем.',
     standardZones: 'бокси, столи, спеціалісти, кімнати — на ваш вибір',
     premiumZones: 'мультистанції чи мультимайстри',
     featureTitles: [
@@ -72,7 +71,6 @@ const copy = {
     intro: (count: number, annual: boolean) => `First ${count} ${annual ? 'annual' : 'monthly'} ${count === 1 ? 'payment' : 'payments'}`,
     afterIntro: 'Then',
     recommended: 'Recommended',
-    premiumLead: 'Everything in Standard, plus more zones, SMS and calendar sync.',
     standardZones: 'boxes, tables, specialists, rooms — your call',
     premiumZones: 'multi-station or multi-master setups',
     featureTitles: [
@@ -147,7 +145,7 @@ export function PricingView({
           </label>
         </fieldset>
       )}
-      <div className="mt-8 grid gap-6 md:grid-cols-2" data-pricing-grid>
+      <div className={`mt-8 grid gap-6 ${cards.length === 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`} data-pricing-grid>
         {cards.map(({ id, code, name, title, description, features, buttonLabel, maxResources, monthly, annual: yearly }) => {
           const yearlySelected = isAnnual && Boolean(yearly)
           const price = yearlySelected ? yearly : monthly
@@ -183,7 +181,6 @@ export function PricingView({
                   {yearlySelected ? labels.annualTotal(formatPrice(price.renewalAmount)) : `${formatPrice(price.renewalAmount)} ${labels.month}`}.
                 </p>
               ) : null}
-              {premium && <p className="text-muted-foreground" data-plan-lead>{labels.premiumLead}</p>}
               <ul className="list-disc space-y-2 pl-5" data-plan-features role="list">
                 {insertAfter === 0 && zoneLine}
                 {features?.map(({ id, text }, index) => {

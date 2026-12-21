@@ -13,6 +13,7 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 
 import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
+import { demoRequestEmail } from '@/email/demoRequestEmail'
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
   return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
@@ -74,6 +75,20 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    beforeEmail: async (emails, { data, req }) => {
+      if (!data?.form || !Array.isArray(data.submissionData)) return emails
+      const form = await req.payload.findByID({
+        collection: 'forms', id: data.form, depth: 0, req,
+      })
+      const language = form.title === 'BookTime demo request (UK)' ? 'uk'
+        : form.title === 'BookTime demo request (EN)' ? 'en' : undefined
+      if (!language) return emails
+      const fields = new Map<string, unknown>(
+        data.submissionData.map(({ field, value }: { field: string; value: unknown }) => [field, value]),
+      )
+      const content = demoRequestEmail(language, fields)
+      return emails.map((email) => ({ ...email, ...content }))
+    },
     fields: {
       payment: false,
     },
