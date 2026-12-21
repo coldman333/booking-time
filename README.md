@@ -41,10 +41,42 @@ pnpx create-payload-app my-project -t website
 
 1. First [clone the repo](#clone) if you have not done so already
 1. `cd my-project && cp .env.example .env` to copy the example environment variables
-1. `pnpm install && pnpm dev` to install dependencies and start the dev server
-1. open `http://localhost:3000` to open the app in your browser
+1. Start PostgreSQL (for example, `docker compose up -d --wait postgres`). Set `DATABASE_URL` in `.env` if using a different database.
+1. Run `pnpm install --frozen-lockfile`, `pnpm payload migrate`, then `pnpm dev`.
+1. Open `http://localhost:3001` with the example `PORT` in `.env`. Update `PORT` to use another local port.
 
 That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+
+### Booking tenants
+
+The first platform user created in a fresh database is the super-admin. From the Payload admin, create an active tenant, configure its active resource limit, and assign users a role for that organization. Select the organization before opening booking settings, slots, or the dashboard widgets.
+
+Set `BOOKING_BASE_DOMAIN` to the suffix used for tenant booking requests. With the example environment, a tenant with slug `salon` uses `salon.localhost:3001`. Point that hostname to the local application. The booking API resolves the tenant from the request host. Staff use the platform host (localhost by default, or the host in `NEXT_PUBLIC_SERVER_URL`) or the explicit `BOOKING_ADMIN_HOST` and select their organization in the admin panel. The reverse proxy must preserve the original Host header.
+
+To check homepage routing locally, open `http://localhost:3001/` for BookingTime. Create an active tenant named **Demo Barbershop** with slug `demo-barbershop` in Payload, then open `http://demo-barbershop.localhost:3001/` or `/en` to see its current homepage. The tenant's public URL remains visible while Next.js routes it internally by tenant, language and page slug. Unknown or inactive tenant hostnames return 404 for site pages.
+
+A platform super-admin can save one custom hostname on a tenant. Confirm ownership with a DNS record, point traffic to the application, and configure the ingress to enforce HTTPS and preserve the original `Host`. After checking the certificate and hostname, set **Custom Domain Status** to **Verified**. The site and booking API then resolve that hostname to the active tenant. Changing the hostname resets verification. When changing `BOOKING_BASE_DOMAIN`, configure wildcard DNS and TLS for the new base before switching it. The tenant's slug determines its new subdomain, while its ID, bookings and verified custom domain stay associated with the same tenant.
+
+The admin host serves `/admin` and Payload's API. On tenant hosts, `/api` is limited to the registered public booking endpoints and methods. `/auth` and `/login` are reserved for the future sign-in flow and currently return 404. `BOOKING_AUTH_HOST` reserves a separate callback host if configured.
+
+### Organization landing pages
+
+Tenant administrators manage **Pages** and **Media** and select their organization in the **Tenant** field. Create a page with slug `home` for each language (`uk` and `en`), add Hero, Content, CTA, Media or Booking blocks, and publish each language independently. Ukrainian pages open at `/`, English pages at `/en`. Only published translations appear in the language switcher. The booking calendar is shared between both versions.
+
+Brand, contact details and SEO belong to each page. Media is stored in `.site-media` and served through tenant-scoped access checks. Include this directory in persistent storage and backups. Before starting the updated application, apply the migrations and move existing CMS uploads from `public/media` to `.site-media`, keeping their filenames.
+
+The Preview action creates a five-minute link scoped to the organization, page and language. Public pages render per request. `/sitemap.xml` lists the organization's published pages using its verified custom domain, or its configured platform subdomain.
+
+### Tenant site themes
+
+Add a CSS module in `src/site/themes/` and register its `.site` class in
+`tenantThemes.ts` under the tenant slug. Scope rules to `.site`. Shared
+components read the CSS variables defined in `globals.css`. The theme applies
+on the tenant subdomain and verified custom domain, across languages and draft
+previews. A page's Brand primary color overrides the theme's primary color.
+Tenants without an entry use the shared styles.
+
+The platform's `/booking` and `/en/booking` use `booking-landing.module.css`.
 
 ## How it works
 
@@ -180,47 +212,50 @@ Although Next.js includes a robust set of caching strategies out of the box, Pay
 
 To spin up this example locally, follow the [Quick Start](#quick-start). Then [Seed](#seed) the database with a few pages, posts, and projects.
 
-### Working with Postgres
+### Verification
 
-Postgres and other SQL-based databases follow a strict schema for managing your data. In comparison to our MongoDB adapter, this means that there's a few extra steps to working with Postgres.
+Use Node.js 24.22.3 (`nvm use`) and pnpm 11.1.2. The CI workflow checks types, lint, the production build, and integration and browser tests.
 
-Note that often times when making big schema changes you can run the risk of losing data if you're not manually migrating it.
-
-#### Local development
-
-Ideally we recommend running a local copy of your database so that schema updates are as fast as possible. By default the Postgres adapter has `push: true` for development environments. This will let you add, modify and remove fields and collections without needing to run any data migrations.
-
-If your database is pointed to production you will want to set `push: false` otherwise you will risk losing data or having your migrations out of sync.
-
-#### Migrations
-
-[Migrations](https://payloadcms.com/docs/database/migrations) are essentially SQL code versions that keeps track of your schema. When deploy with Postgres you will need to make sure you create and then run your migrations.
-
-Locally create a migration
+Create a separate PostgreSQL database with a name ending in `_test`. Use its connection string for `BOOKING_TEST_DATABASE_URL`. Playwright starts its own app at `http://127.0.0.1:3100`.
 
 ```bash
-pnpm payload migrate:create
+pnpm install --frozen-lockfile
+pnpm exec tsc --noEmit --incremental false
+pnpm lint
+export BOOKING_TEST_DATABASE_URL='postgresql://localhost:5432/booking_test'
+export DATABASE_URL="$BOOKING_TEST_DATABASE_URL"
+export PAYLOAD_SECRET=booking-time-test-only-secret
+pnpm payload migrate
+pnpm test:int
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-This creates the migration files you will need to push alongside with your new configuration.
+### Working with Postgres
 
-On the server after building and before running `pnpm start` you will want to run your migrations
+Payload applies versioned [migrations](https://payloadcms.com/docs/database/migrations) from `src/migrations`. Automatic schema push is disabled in all environments. Apply pending migrations before booting the app or running a build that reads PostgreSQL.
 
 ```bash
 pnpm payload migrate
+pnpm payload migrate:status
 ```
 
-This command will check for any migrations that have not yet been run and try to run them and it will keep a record of migrations that have been run in the database.
+Generate a new migration with `pnpm payload migrate:create <name>` after changing the Payload schema. Review and commit the generated migration, schema snapshot, and migration index together.
+
+The initial migration creates the schema on an empty database. For an existing database created by schema push, make a backup and compare its catalog and migration history with the baseline on an isolated copy before choosing an adoption path. The initial migration's rollback drops the tables it creates. For a database with data, plan recovery from a verified backup and rehearse it on a copy.
 
 ### Docker
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+Copy `.env.example` to `.env` and set the application secrets. Compose supplies the PostgreSQL URL inside the container and exposes the development database on `127.0.0.1:5433` for host tools.
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+```bash
+docker compose up -d --wait postgres
+docker compose run --rm payload sh -c 'corepack enable && pnpm install --frozen-lockfile && pnpm payload migrate'
+docker compose up payload
+```
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+Open `http://localhost:3001/admin`. PostgreSQL uses a dedicated `postgres_data` volume.
 
 ### Seed
 
@@ -238,7 +273,8 @@ The seed script will also create a demo user for demonstration purposes only:
 
 To run Payload in production, you need to build and start the Admin panel. To do so, follow these steps:
 
-1. Invoke the `next build` script by running `pnpm build` or `npm run build` in your project root. This creates a `.next` directory with a production-ready admin bundle.
+1. Prepare PostgreSQL and apply the reviewed migrations for the target schema before building. Follow [the migration instructions](#working-with-postgres) if the database already has data.
+1. Invoke the `next build` script by running `pnpm build` in your project root. This creates a `.next` directory with a production-ready admin bundle.
 1. Finally run `pnpm start` or `npm run start` to run Node in production and serve Payload from the `.build` directory.
 1. When you're ready to go live, see Deployment below for more details.
 

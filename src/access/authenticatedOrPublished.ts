@@ -1,7 +1,9 @@
 import type { Access } from 'payload'
 
+import { isSuperAdmin } from '@/access/tenantAccess'
+
 export const authenticatedOrPublished: Access = ({ req: { user } }) => {
-  if (user) {
+  if (isSuperAdmin(user)) {
     return true
   }
 

@@ -62,13 +62,14 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
   let height: number | undefined
   let alt = altFromProps
   let src: StaticImageData | string = srcFromProps || ''
+  const tenantMedia = Boolean(resource && typeof resource === 'object' && resource.tenant)
 
   if (!src && resource && typeof resource === 'object') {
     const { alt: altFromResource, height: fullHeight, url, width: fullWidth } = resource
 
     width = fullWidth!
     height = fullHeight!
-    alt = altFromResource || ''
+    alt ??= altFromResource || ''
 
     const cacheTag = resource.updatedAt
 
@@ -98,6 +99,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
         loading={loading}
         sizes={sizes}
         src={src}
+        unoptimized={tenantMedia}
         width={!fill ? width : undefined}
       />
     </picture>

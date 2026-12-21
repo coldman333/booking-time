@@ -1,0 +1,19 @@
+.site {
+  --background: #edf3f6;
+  --foreground: #142b3a;
+  --primary: #215b77;
+  --primary-foreground: #fff;
+  --card: #fcfeff;
+  --card-foreground: var(--foreground);
+  --muted: #dce8ee;
+  --muted-foreground: #405966;
+  --border: #becfd8;
+  --input: var(--border);
+  --ring: #487e99;
+  --radius: 0.375rem;
+}
+
+.site :is(h1, h2) {
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}

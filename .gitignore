@@ -5,10 +5,12 @@ node_modules
 .env
 .next
 next-env.d.ts
+*.tsbuildinfo
 .vercel
 
 # Payload default media upload directory
 public/media/
+/.site-media/
 
 public/robots.txt
 public/sitemap*.xml

@@ -1,0 +1,150 @@
+/* Free Slots admin view */
+.freeslots-root {
+  padding: 24px;
+}
+
+.freeslots-root > h1 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.freeslots-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+  }
+
+  select,
+  input[type='date'] {
+    padding: 6px 8px;
+    border: 1px solid var(--theme-elevation-150, #ccc);
+    border-radius: 4px;
+    background: var(--theme-input-background, #555);
+    color: var(--theme-text, #333);
+    font-size: 0.875rem;
+  }
+}
+
+.freeslots-error {
+  color: #dc2626;
+  margin: 0 0 8px;
+}
+
+.freeslots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.freeslots-slot {
+  padding: 8px 12px;
+  border: 1px solid #22c55e;
+  background: #dcfce7;
+  color: #333333;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    background: #bbf7d0;
+  }
+}
+
+.freeslots-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.freeslots-modal-form {
+  background: #555555;
+  color: #ffffff;
+  padding: 24px;
+  border-radius: 8px;
+  min-width: 360px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}
+
+.freeslots-modal-error {
+  color: #fca5a5;
+  margin: 0;
+}
+
+.freeslots-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+
+  input {
+    padding: 8px;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #333333;
+    font: inherit;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.freeslots-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.freeslots-btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.freeslots-btn--secondary {
+  border: 1px solid #cccccc;
+  background: #ffffff;
+  color: #333333;
+}
+
+.freeslots-btn--primary {
+  border: 1px solid #22c55e;
+  background: #22c55e;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: #16a34a;
+  }
+}

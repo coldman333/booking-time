@@ -9,7 +9,7 @@ import {
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
 
-import { authenticated } from '../../access/authenticated'
+import { superAdminOnly } from '@/access/tenantAccess'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { Banner } from '../../blocks/Banner/config'
 import { Code } from '../../blocks/Code/config'
@@ -30,10 +30,10 @@ import { slugField } from 'payload'
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
   access: {
-    create: authenticated,
-    delete: authenticated,
+    create: superAdminOnly,
+    delete: superAdminOnly,
     read: authenticatedOrPublished,
-    update: authenticated,
+    update: superAdminOnly,
   },
   // This config controls what's populated by default when a post is referenced
   // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property
@@ -142,13 +142,15 @@ export const Posts: CollectionConfig<'posts'> = {
               imagePath: 'meta.image',
             }),
             MetaTitleField({
+              overrides: { localized: false },
               hasGenerateFn: true,
             }),
             MetaImageField({
+              overrides: { localized: false },
               relationTo: 'media',
             }),
 
-            MetaDescriptionField({}),
+            MetaDescriptionField({ overrides: { localized: false } }),
             PreviewField({
               // if the `generateUrl` function is configured
               hasGenerateFn: true,

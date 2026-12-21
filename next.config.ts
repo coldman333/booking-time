@@ -6,10 +6,9 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 import { redirects } from './redirects'
+import { platformPageLanguageHeader, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath, workspaceCalendarPath } from './src/site/sitePaths'
 
-const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
+import { getServerSideURL } from './src/utilities/getURL'
 
 const nextConfig: NextConfig = {
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
@@ -25,7 +24,7 @@ const nextConfig: NextConfig = {
     ],
     qualities: [100],
     remotePatterns: [
-      ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {
+      ...[getServerSideURL() /* 'https://example.com' */].map((item) => {
         const url = new URL(item)
 
         return {
@@ -46,6 +45,48 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   redirects,
+  async rewrites() {
+    // Keep the rewrite inside Next.js even when the ingress and the app use different origins.
+    return {
+      beforeFiles: [
+        {
+          source: '/en',
+          has: [{ type: 'header', key: platformPageLanguageHeader, value: 'en' }],
+          destination: '/',
+        },
+        {
+          source: '/en/:slug',
+          has: [{ type: 'header', key: platformPageLanguageHeader, value: 'en' }],
+          destination: '/:slug',
+        },
+        {
+          source: '/sitemap.xml',
+          has: [{ type: 'header', key: tenantRouteHeader, value: 'sitemap' }],
+          destination: tenantSitemapPath,
+        },
+        {
+          source: `/:locale(uk|en)?${workspaceCalendarPath}`,
+          has: [{
+            type: 'header',
+            key: tenantRouteHeader,
+            value: `(?<tenant>[a-z0-9-]+)/(?<lang>uk|en)${workspaceCalendarPath}`,
+          }],
+          destination: `/${tenantSitePrefix}/:tenant/:lang${workspaceCalendarPath}`,
+        },
+        {
+          source: '/((?!_next/static/|favicon\\.ico$|favicon\\.svg$).*)',
+          has: [{
+            type: 'header',
+            key: tenantRouteHeader,
+            value: '(?<tenant>[a-z0-9-]+)/(?<lang>uk|en)/(?<slug>[a-zA-Z0-9_-]+)',
+          }],
+          destination: `/${tenantSitePrefix}/:tenant/:lang/:slug`,
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

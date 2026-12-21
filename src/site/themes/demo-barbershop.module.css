@@ -1,0 +1,37 @@
+.site {
+  --background: #f4eee4;
+  --foreground: #2a211b;
+  --primary: #583727;
+  --primary-foreground: #fffaf3;
+  --card: #fffaf3;
+  --card-foreground: var(--foreground);
+  --muted: #eae0d2;
+  --muted-foreground: #65554a;
+  --border: #d7c8b8;
+  --input: var(--border);
+  --ring: #8f654b;
+  --radius: 0.75rem;
+  --hero-background: #141210;
+  --hero-foreground: #fffaf3;
+  --hero-muted: #d9d0c5;
+  --hero-accent: #c39a5b;
+  --hero-accent-foreground: #1b1511;
+  --hero-outline: #d3ab6c;
+}
+
+.site :is(h1, h2) {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+.site [data-hero] h1 {
+  font-family: var(--font-oswald), sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.site [data-hero] li a {
+  font-family: var(--font-oswald), sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}

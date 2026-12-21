@@ -1,5 +1,15 @@
-import PageTemplate, { generateMetadata } from './[slug]/page'
+import type { Metadata } from 'next'
 
-export default PageTemplate
+import PageTemplate, { generateMetadata as generatePageMetadata } from './[slug]/page'
 
-export { generateMetadata }
+const platformHome = { params: Promise.resolve({ slug: 'home' }) }
+
+export default function Home() {
+  return <PageTemplate {...platformHome} />
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const metadata = await generatePageMetadata(platformHome)
+  const title = metadata.title ?? 'BookTime'
+  return { ...metadata, title, openGraph: { ...metadata.openGraph, title } }
+}

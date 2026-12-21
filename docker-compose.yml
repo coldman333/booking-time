@@ -1,31 +1,37 @@
-version: '3'
-
 services:
   payload:
-    image: node:18-alpine
+    image: node:24.22.3-alpine
     ports:
-      - '3000:3000'
+      - '${PORT}:${PORT}'
     volumes:
       - .:/home/node/app
       - node_modules:/home/node/app/node_modules
     working_dir: /home/node/app/
-    command: sh -c "yarn install && yarn dev"
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"
     depends_on:
-      - mongo
+      postgres:
+        condition: service_healthy
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql://booking:booking@postgres:5432/booking
 
-  mongo:
-    image: mongo:latest
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking
+      POSTGRES_DB: booking
     ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
+      - '127.0.0.1:5433:5432'
     volumes:
-      - data:/data/db
-    logging:
-      driver: none
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'booking', '-d', 'booking']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
-  data:
+  postgres_data:
   node_modules:

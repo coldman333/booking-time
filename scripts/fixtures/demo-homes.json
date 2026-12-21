@@ -1,0 +1,1842 @@
+{
+  "demo-tire-service": {
+    "resources": [
+      {
+        "id": 3,
+        "tenant": 2,
+        "name": "Bay 3",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.514Z",
+        "createdAt": "2026-12-08T09:28:07.514Z"
+      },
+      {
+        "id": 2,
+        "tenant": 2,
+        "name": "Bay 2",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.505Z",
+        "createdAt": "2026-12-08T09:28:07.505Z"
+      },
+      {
+        "id": 1,
+        "tenant": 2,
+        "name": "Bay 1",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.479Z",
+        "createdAt": "2026-12-08T09:28:07.478Z"
+      }
+    ],
+    "services": {
+      "uk": [
+        {
+          "id": 24,
+          "tenant": 2,
+          "name": "Перевірка тиску й герметичності",
+          "description": "Перевірка тиску та пошук повільного витоку повітря.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 30000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 25,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.206Z",
+          "createdAt": "2026-12-10T12:06:09.198Z"
+        },
+        {
+          "id": 23,
+          "tenant": 2,
+          "name": "Заміна вентиля",
+          "description": "Заміна стандартного вентиля й перевірка герметичності.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 24000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 24,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.194Z",
+          "createdAt": "2026-12-10T12:06:09.189Z"
+        },
+        {
+          "id": 22,
+          "tenant": 2,
+          "name": "Балансування чотирьох коліс",
+          "description": "Перевірка й балансування повного комплекту.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 85000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 23,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.186Z",
+          "createdAt": "2026-12-10T12:06:09.181Z"
+        },
+        {
+          "id": 21,
+          "tenant": 2,
+          "name": "Перестановка коліс",
+          "description": "Перестановка коліс між осями за схемою виробника.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 60000,
+          "durationMinutes": 35,
+          "bufferMinutes": 5,
+          "sortOrder": 22,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.174Z",
+          "createdAt": "2026-12-10T12:06:09.170Z"
+        },
+        {
+          "id": 20,
+          "tenant": 2,
+          "name": "Заміна шин для SUV",
+          "description": "Заміна та балансування комплекту шин для кросовера або позашляховика.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 170000,
+          "durationMinutes": 75,
+          "bufferMinutes": 10,
+          "sortOrder": 21,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.166Z",
+          "createdAt": "2026-12-10T12:06:09.161Z"
+        },
+        {
+          "id": 19,
+          "tenant": 2,
+          "name": "Легковий автомобіль R17–R18",
+          "description": "Монтаж і балансування комплекту з чотирьох шин.",
+          "level": "subservice",
+          "parent": 9,
+          "resources": [],
+          "price": 140000,
+          "durationMinutes": 60,
+          "bufferMinutes": 10,
+          "sortOrder": 20,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.155Z",
+          "createdAt": "2026-12-10T12:06:09.147Z"
+        },
+        {
+          "id": 12,
+          "tenant": 2,
+          "name": "Ремонт проколу",
+          "description": "Огляд шини та ремонт проколу, якщо шину можна безпечно відновити.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 45000,
+          "durationMinutes": 30,
+          "bufferMinutes": 5,
+          "sortOrder": 13,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.297Z",
+          "createdAt": "2026-12-10T11:44:07.294Z"
+        },
+        {
+          "id": 11,
+          "tenant": 2,
+          "name": "Балансування колеса",
+          "description": "Діагностика та балансування одного колеса.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 25000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 12,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.291Z",
+          "createdAt": "2026-12-10T11:44:07.287Z"
+        },
+        {
+          "id": 10,
+          "tenant": 2,
+          "name": "Легковий автомобіль R15–R16",
+          "description": "Заміна комплекту з чотирьох коліс R15 або R16.",
+          "level": "subservice",
+          "parent": 9,
+          "resources": [],
+          "price": 100000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 11,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.282Z",
+          "createdAt": "2026-12-10T11:44:07.278Z"
+        },
+        {
+          "id": 9,
+          "tenant": 2,
+          "name": "Сезонна заміна шин",
+          "description": "Демонтаж, монтаж і балансування комплекту.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 120000,
+          "durationMinutes": 60,
+          "bufferMinutes": 10,
+          "sortOrder": 10,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.273Z",
+          "createdAt": "2026-12-10T11:44:07.265Z"
+        },
+        {
+          "id": 8,
+          "tenant": 2,
+          "name": "Балансування та ремонт",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            1,
+            2,
+            3
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 1,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.260Z",
+          "createdAt": "2026-12-10T11:44:07.258Z"
+        },
+        {
+          "id": 7,
+          "tenant": 2,
+          "name": "Сезонні роботи",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            1,
+            2,
+            3
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 0,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.254Z",
+          "createdAt": "2026-12-10T11:44:07.250Z"
+        }
+      ],
+      "en": [
+        {
+          "id": 24,
+          "tenant": 2,
+          "name": "Pressure and leak check",
+          "description": "Check tire pressure and look for slow air leaks.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 30000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 25,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.206Z",
+          "createdAt": "2026-12-10T12:06:09.198Z"
+        },
+        {
+          "id": 23,
+          "tenant": 2,
+          "name": "Valve replacement",
+          "description": "Replace a standard valve and check for leaks.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 24000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 24,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.194Z",
+          "createdAt": "2026-12-10T12:06:09.189Z"
+        },
+        {
+          "id": 22,
+          "tenant": 2,
+          "name": "Four-wheel balancing",
+          "description": "Inspect and balance a full set of wheels.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 85000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 23,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.186Z",
+          "createdAt": "2026-12-10T12:06:09.181Z"
+        },
+        {
+          "id": 21,
+          "tenant": 2,
+          "name": "Tire rotation",
+          "description": "Move wheels between axles following the manufacturer’s rotation pattern.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 60000,
+          "durationMinutes": 35,
+          "bufferMinutes": 5,
+          "sortOrder": 22,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.174Z",
+          "createdAt": "2026-12-10T12:06:09.170Z"
+        },
+        {
+          "id": 20,
+          "tenant": 2,
+          "name": "SUV tire change",
+          "description": "Tire change and balancing for a crossover or SUV.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 170000,
+          "durationMinutes": 75,
+          "bufferMinutes": 10,
+          "sortOrder": 21,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.166Z",
+          "createdAt": "2026-12-10T12:06:09.161Z"
+        },
+        {
+          "id": 19,
+          "tenant": 2,
+          "name": "Passenger car R17–R18",
+          "description": "Mounting and balancing a set of four tires.",
+          "level": "subservice",
+          "parent": 9,
+          "resources": [],
+          "price": 140000,
+          "durationMinutes": 60,
+          "bufferMinutes": 10,
+          "sortOrder": 20,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.155Z",
+          "createdAt": "2026-12-10T12:06:09.147Z"
+        },
+        {
+          "id": 12,
+          "tenant": 2,
+          "name": "Puncture repair",
+          "description": "Tire inspection and puncture repair if the tire can be safely repaired.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 45000,
+          "durationMinutes": 30,
+          "bufferMinutes": 5,
+          "sortOrder": 13,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.297Z",
+          "createdAt": "2026-12-10T11:44:07.294Z"
+        },
+        {
+          "id": 11,
+          "tenant": 2,
+          "name": "Wheel balancing",
+          "description": "Inspection and balancing of one wheel.",
+          "level": "service",
+          "parent": 8,
+          "resources": [],
+          "price": 25000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 12,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.291Z",
+          "createdAt": "2026-12-10T11:44:07.287Z"
+        },
+        {
+          "id": 10,
+          "tenant": 2,
+          "name": "Passenger car R15–R16",
+          "description": "Tire change for a set of four R15 or R16 wheels.",
+          "level": "subservice",
+          "parent": 9,
+          "resources": [],
+          "price": 100000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 11,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.282Z",
+          "createdAt": "2026-12-10T11:44:07.278Z"
+        },
+        {
+          "id": 9,
+          "tenant": 2,
+          "name": "Seasonal tire change",
+          "description": "Removal, mounting and balancing for a full set.",
+          "level": "service",
+          "parent": 7,
+          "resources": [],
+          "price": 120000,
+          "durationMinutes": 60,
+          "bufferMinutes": 10,
+          "sortOrder": 10,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.273Z",
+          "createdAt": "2026-12-10T11:44:07.265Z"
+        },
+        {
+          "id": 8,
+          "tenant": 2,
+          "name": "Balancing & repairs",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            1,
+            2,
+            3
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 1,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.260Z",
+          "createdAt": "2026-12-10T11:44:07.258Z"
+        },
+        {
+          "id": 7,
+          "tenant": 2,
+          "name": "Seasonal tire services",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            1,
+            2,
+            3
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 0,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.254Z",
+          "createdAt": "2026-12-10T11:44:07.250Z"
+        }
+      ]
+    },
+    "media": [
+      {
+        "id": 2,
+        "filename": "booking-demo-tire.jpg"
+      }
+    ],
+    "uk": {
+      "title": "Шиномонтаж за попереднім записом",
+      "hero": {
+        "type": "lowImpact",
+        "richText": {
+          "root": {
+            "type": "root",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "tag": "h1",
+                "type": "heading",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Шиномонтаж за попереднім записом",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr"
+              },
+              {
+                "type": "paragraph",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Сезонна заміна шин, балансування коліс і ремонт проколів. Обирайте зручний час для візиту до Demo Tire Service.",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr",
+                "textFormat": 0
+              }
+            ],
+            "direction": "ltr"
+          }
+        },
+        "links": [],
+        "media": null
+      },
+      "layout": [
+        {
+          "title": "Запис на шиномонтаж",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Потрібно замінити шини, збалансувати колеса чи перевірити прокол? Оберіть вільний час у майстерні, щоб спланувати візит заздалегідь.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "У календарі оберіть бокс, дату й час, а потім залиште контакти. Щоб записатися на конкретну роботу й одразу побачити її ціну та тривалість, скористайтеся каталогом нижче.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "blockName": null,
+          "blockType": "booking"
+        },
+        {
+          "media": 2,
+          "blockName": null,
+          "blockType": "mediaBlock"
+        },
+        {
+          "title": "Послуги шиномонтажу",
+          "intro": "Оберіть потрібну роботу та вільний час у майстерні.",
+          "showBooking": true,
+          "blockName": null,
+          "groups": [
+            {
+              "name": "Сезонні роботи",
+              "service": 7,
+              "price": null,
+              "services": [
+                {
+                  "service": 9,
+                  "price": 1200,
+                  "subservices": [
+                    {
+                      "service": 10,
+                      "price": 1000
+                    },
+                    {
+                      "service": 19,
+                      "price": 1400
+                    }
+                  ]
+                },
+                {
+                  "service": 20,
+                  "price": 1700,
+                  "subservices": []
+                },
+                {
+                  "service": 21,
+                  "price": 600,
+                  "subservices": []
+                }
+              ]
+            },
+            {
+              "name": "Балансування та ремонт",
+              "service": 8,
+              "price": null,
+              "services": [
+                {
+                  "service": 11,
+                  "price": 250,
+                  "subservices": []
+                },
+                {
+                  "service": 12,
+                  "price": 450,
+                  "subservices": []
+                },
+                {
+                  "service": 22,
+                  "price": 850,
+                  "subservices": []
+                },
+                {
+                  "service": 23,
+                  "price": 240,
+                  "subservices": []
+                },
+                {
+                  "service": 24,
+                  "price": 300,
+                  "subservices": []
+                }
+              ]
+            }
+          ],
+          "blockType": "serviceCatalog"
+        },
+        {
+          "heading": "Часті запитання",
+          "blockName": null,
+          "items": [
+            {
+              "question": "Як вибрати послугу для свого авто?",
+              "answer": "Перевірте маркування на боковині шини. Для легкового авто з колесами R15 або R16 можна вибрати відповідну підпослугу."
+            },
+            {
+              "question": "Що входить у сезонну заміну шин?",
+              "answer": "Демонтаж, монтаж і балансування комплекту. Ціна та тривалість указані біля обраної послуги."
+            },
+            {
+              "question": "Можна записатися на ремонт одного колеса?",
+              "answer": "Так. Оберіть ремонт проколу або балансування одного колеса. Можливість ремонту шини визначаємо після огляду."
+            },
+            {
+              "question": "Коли запис підтверджено?",
+              "answer": "Після надсилання заявка очікує підтвердження. Про зміну статусу повідомимо електронною поштою."
+            }
+          ],
+          "blockType": "faq"
+        }
+      ],
+      "brand": {
+        "name": "Demo Tire Service",
+        "logo": null,
+        "primaryColor": null
+      },
+      "contact": {
+        "email": null,
+        "phone": null,
+        "address": null
+      },
+      "meta": {
+        "title": "Шиномонтаж за попереднім записом | Demo Tire Service",
+        "image": 2,
+        "description": "Сезонна заміна шин, балансування коліс і ремонт проколів. Обирайте зручний час для візиту до Demo Tire Service."
+      }
+    },
+    "en": {
+      "title": "Tire service by appointment",
+      "hero": {
+        "type": "lowImpact",
+        "richText": {
+          "root": {
+            "type": "root",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "tag": "h1",
+                "type": "heading",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Tire service by appointment",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr"
+              },
+              {
+                "type": "paragraph",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Seasonal tire changes, wheel balancing and puncture repairs. Choose a convenient time to visit Demo Tire Service.",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr",
+                "textFormat": 0
+              }
+            ],
+            "direction": "ltr"
+          }
+        },
+        "links": [],
+        "media": null
+      },
+      "layout": [
+        {
+          "title": "Book a tire service",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Need a tire change, wheel balancing or a puncture check? Choose an available time at the workshop and plan your visit ahead.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Choose a bay, date and time, then leave your contact details. Use the catalog below to book a specific service and see its price and duration.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "blockName": null,
+          "blockType": "booking"
+        },
+        {
+          "media": 2,
+          "blockName": null,
+          "blockType": "mediaBlock"
+        },
+        {
+          "title": "Tire services",
+          "intro": "Choose what you need and find an available time at the workshop.",
+          "showBooking": true,
+          "blockName": null,
+          "groups": [
+            {
+              "name": "Seasonal tire services",
+              "service": 7,
+              "price": null,
+              "services": [
+                {
+                  "service": 9,
+                  "price": 1200,
+                  "subservices": [
+                    {
+                      "service": 10,
+                      "price": 1000
+                    },
+                    {
+                      "service": 19,
+                      "price": 1400
+                    }
+                  ]
+                },
+                {
+                  "service": 20,
+                  "price": 1700,
+                  "subservices": []
+                },
+                {
+                  "service": 21,
+                  "price": 600,
+                  "subservices": []
+                }
+              ]
+            },
+            {
+              "name": "Balancing & repairs",
+              "service": 8,
+              "price": null,
+              "services": [
+                {
+                  "service": 11,
+                  "price": 250,
+                  "subservices": []
+                },
+                {
+                  "service": 12,
+                  "price": 450,
+                  "subservices": []
+                },
+                {
+                  "service": 22,
+                  "price": 850,
+                  "subservices": []
+                },
+                {
+                  "service": 23,
+                  "price": 240,
+                  "subservices": []
+                },
+                {
+                  "service": 24,
+                  "price": 300,
+                  "subservices": []
+                }
+              ]
+            }
+          ],
+          "blockType": "serviceCatalog"
+        },
+        {
+          "heading": "Frequently asked questions",
+          "blockName": null,
+          "items": [
+            {
+              "question": "How do I choose the right service for my car?",
+              "answer": "Check the marking on the tire sidewall. For a passenger car with R15 or R16 wheels, choose the matching option."
+            },
+            {
+              "question": "What is included in a seasonal tire change?",
+              "answer": "Removal, mounting and balancing for a full set. The price and duration are shown next to your selected service."
+            },
+            {
+              "question": "Can I book a repair for one wheel?",
+              "answer": "Yes. Choose puncture repair or balancing for one wheel. We’ll inspect the tire to see whether it can be repaired."
+            },
+            {
+              "question": "When is my booking confirmed?",
+              "answer": "After you submit your request, it is pending confirmation. We will email you when its status changes."
+            }
+          ],
+          "blockType": "faq"
+        }
+      ],
+      "brand": {
+        "name": "Demo Tire Service",
+        "logo": null,
+        "primaryColor": null
+      },
+      "contact": {
+        "email": null,
+        "phone": null,
+        "address": null
+      },
+      "meta": {
+        "title": "Tire service by appointment | Demo Tire Service",
+        "image": 2,
+        "description": "Seasonal tire changes, wheel balancing and puncture repairs. Choose a convenient time to visit Demo Tire Service."
+      }
+    }
+  },
+  "demo-barbershop": {
+    "resources": [
+      {
+        "id": 6,
+        "tenant": 1,
+        "name": "Chair 3",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.547Z",
+        "createdAt": "2026-12-08T09:28:07.547Z"
+      },
+      {
+        "id": 5,
+        "tenant": 1,
+        "name": "Chair 2",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.535Z",
+        "createdAt": "2026-12-08T09:28:07.535Z"
+      },
+      {
+        "id": 4,
+        "tenant": 1,
+        "name": "Chair 1",
+        "description": null,
+        "active": true,
+        "updatedAt": "2026-12-08T09:28:07.527Z",
+        "createdAt": "2026-12-08T09:28:07.527Z"
+      }
+    ],
+    "services": {
+      "uk": [
+        {
+          "id": 18,
+          "tenant": 1,
+          "name": "Миття й укладка",
+          "description": "Миття волосся та укладка стайлінговими засобами.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 30000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 25,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.138Z",
+          "createdAt": "2026-12-10T12:06:09.135Z"
+        },
+        {
+          "id": 17,
+          "tenant": 1,
+          "name": "Корекція контурів",
+          "description": "Оновлення контурів на скронях, потилиці й бороді.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 32000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 24,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.132Z",
+          "createdAt": "2026-12-10T12:06:09.128Z"
+        },
+        {
+          "id": 16,
+          "tenant": 1,
+          "name": "Гоління гарячим рушником",
+          "description": "Класичне гоління з підготовкою шкіри гарячим рушником.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 56000,
+          "durationMinutes": 35,
+          "bufferMinutes": 10,
+          "sortOrder": 23,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.123Z",
+          "createdAt": "2026-12-10T12:06:09.119Z"
+        },
+        {
+          "id": 15,
+          "tenant": 1,
+          "name": "Подовжена стрижка ножицями",
+          "description": "Форма та укладка для волосся середньої й більшої довжини.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 78000,
+          "durationMinutes": 55,
+          "bufferMinutes": 10,
+          "sortOrder": 22,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.114Z",
+          "createdAt": "2026-12-10T12:06:09.111Z"
+        },
+        {
+          "id": 14,
+          "tenant": 1,
+          "name": "Дитяча стрижка",
+          "description": "Стрижка для дітей від 6 до 12 років.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 50000,
+          "durationMinutes": 35,
+          "bufferMinutes": 5,
+          "sortOrder": 21,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.108Z",
+          "createdAt": "2026-12-10T12:06:09.100Z"
+        },
+        {
+          "id": 13,
+          "tenant": 1,
+          "name": "Стрижка фейд",
+          "description": "Плавний перехід довжини та укладка.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 72000,
+          "durationMinutes": 50,
+          "bufferMinutes": 10,
+          "sortOrder": 20,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.092Z",
+          "createdAt": "2026-12-10T12:06:09.079Z"
+        },
+        {
+          "id": 6,
+          "tenant": 1,
+          "name": "Стрижка + борода",
+          "description": "Стрижка, укладка та оформлення бороди за один візит.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 95000,
+          "durationMinutes": 70,
+          "bufferMinutes": 10,
+          "sortOrder": 13,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.101Z",
+          "createdAt": "2026-12-10T11:44:07.097Z"
+        },
+        {
+          "id": 5,
+          "tenant": 1,
+          "name": "Моделювання бороди",
+          "description": "Підбір форми та оформлення контурів бороди.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 38000,
+          "durationMinutes": 25,
+          "bufferMinutes": 5,
+          "sortOrder": 12,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.093Z",
+          "createdAt": "2026-12-10T11:44:07.088Z"
+        },
+        {
+          "id": 4,
+          "tenant": 1,
+          "name": "Стрижка машинкою",
+          "description": "Рівна довжина та чисті контури.",
+          "level": "subservice",
+          "parent": 3,
+          "resources": [],
+          "price": 45000,
+          "durationMinutes": 30,
+          "bufferMinutes": 5,
+          "sortOrder": 11,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.084Z",
+          "createdAt": "2026-12-10T11:44:07.078Z"
+        },
+        {
+          "id": 3,
+          "tenant": 1,
+          "name": "Класична стрижка",
+          "description": "Консультація, стрижка та укладка.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 65000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 10,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.072Z",
+          "createdAt": "2026-12-10T11:44:07.066Z"
+        },
+        {
+          "id": 2,
+          "tenant": 1,
+          "name": "Борода та комплекси",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            4,
+            5,
+            6
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 1,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.061Z",
+          "createdAt": "2026-12-10T11:44:07.057Z"
+        },
+        {
+          "id": 1,
+          "tenant": 1,
+          "name": "Стрижки",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            4,
+            5,
+            6
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 0,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.050Z",
+          "createdAt": "2026-12-10T11:44:07.036Z"
+        }
+      ],
+      "en": [
+        {
+          "id": 18,
+          "tenant": 1,
+          "name": "Wash and style",
+          "description": "Hair wash and styling with finishing products.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 30000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 25,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.138Z",
+          "createdAt": "2026-12-10T12:06:09.135Z"
+        },
+        {
+          "id": 17,
+          "tenant": 1,
+          "name": "Line-up",
+          "description": "Refresh the lines at the temples, neckline and beard.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 32000,
+          "durationMinutes": 20,
+          "bufferMinutes": 5,
+          "sortOrder": 24,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.132Z",
+          "createdAt": "2026-12-10T12:06:09.128Z"
+        },
+        {
+          "id": 16,
+          "tenant": 1,
+          "name": "Hot towel shave",
+          "description": "A traditional shave with hot towel preparation.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 56000,
+          "durationMinutes": 35,
+          "bufferMinutes": 10,
+          "sortOrder": 23,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.123Z",
+          "createdAt": "2026-12-10T12:06:09.119Z"
+        },
+        {
+          "id": 15,
+          "tenant": 1,
+          "name": "Long scissor cut",
+          "description": "Shape and styling for medium to long hair.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 78000,
+          "durationMinutes": 55,
+          "bufferMinutes": 10,
+          "sortOrder": 22,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.114Z",
+          "createdAt": "2026-12-10T12:06:09.111Z"
+        },
+        {
+          "id": 14,
+          "tenant": 1,
+          "name": "Kids’ haircut",
+          "description": "A haircut for children aged 6 to 12.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 50000,
+          "durationMinutes": 35,
+          "bufferMinutes": 5,
+          "sortOrder": 21,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.108Z",
+          "createdAt": "2026-12-10T12:06:09.100Z"
+        },
+        {
+          "id": 13,
+          "tenant": 1,
+          "name": "Fade haircut",
+          "description": "A gradual fade and styling.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 72000,
+          "durationMinutes": 50,
+          "bufferMinutes": 10,
+          "sortOrder": 20,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T12:06:09.092Z",
+          "createdAt": "2026-12-10T12:06:09.079Z"
+        },
+        {
+          "id": 6,
+          "tenant": 1,
+          "name": "Haircut & beard",
+          "description": "Haircut, styling and beard shaping in one visit.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 95000,
+          "durationMinutes": 70,
+          "bufferMinutes": 10,
+          "sortOrder": 13,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.101Z",
+          "createdAt": "2026-12-10T11:44:07.097Z"
+        },
+        {
+          "id": 5,
+          "tenant": 1,
+          "name": "Beard shaping",
+          "description": "Shape and define the beard.",
+          "level": "service",
+          "parent": 2,
+          "resources": [],
+          "price": 38000,
+          "durationMinutes": 25,
+          "bufferMinutes": 5,
+          "sortOrder": 12,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.093Z",
+          "createdAt": "2026-12-10T11:44:07.088Z"
+        },
+        {
+          "id": 4,
+          "tenant": 1,
+          "name": "Clipper cut",
+          "description": "Even length and clean edges.",
+          "level": "subservice",
+          "parent": 3,
+          "resources": [],
+          "price": 45000,
+          "durationMinutes": 30,
+          "bufferMinutes": 5,
+          "sortOrder": 11,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.084Z",
+          "createdAt": "2026-12-10T11:44:07.078Z"
+        },
+        {
+          "id": 3,
+          "tenant": 1,
+          "name": "Classic haircut",
+          "description": "Consultation, haircut and styling.",
+          "level": "service",
+          "parent": 1,
+          "resources": [],
+          "price": 65000,
+          "durationMinutes": 45,
+          "bufferMinutes": 10,
+          "sortOrder": 10,
+          "active": true,
+          "bookable": true,
+          "updatedAt": "2026-12-10T11:44:07.072Z",
+          "createdAt": "2026-12-10T11:44:07.066Z"
+        },
+        {
+          "id": 2,
+          "tenant": 1,
+          "name": "Beard care & packages",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            4,
+            5,
+            6
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 1,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.061Z",
+          "createdAt": "2026-12-10T11:44:07.057Z"
+        },
+        {
+          "id": 1,
+          "tenant": 1,
+          "name": "Haircuts",
+          "description": null,
+          "level": "group",
+          "parent": null,
+          "resources": [
+            4,
+            5,
+            6
+          ],
+          "price": null,
+          "durationMinutes": null,
+          "bufferMinutes": 0,
+          "sortOrder": 0,
+          "active": true,
+          "bookable": false,
+          "updatedAt": "2026-12-10T11:44:07.050Z",
+          "createdAt": "2026-12-10T11:44:07.036Z"
+        }
+      ]
+    },
+    "media": [
+      {
+        "id": 3,
+        "filename": "booking-demo-barber.jpg"
+      }
+    ],
+    "uk": {
+      "title": "Ідеальна стрижка та бездоганна борода",
+      "hero": {
+        "type": "lowImpact",
+        "richText": {
+          "root": {
+            "type": "root",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "tag": "h1",
+                "type": "heading",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Ідеальна стрижка та бездоганна борода",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr"
+              },
+              {
+                "type": "paragraph",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Класичні техніки, гарячий рушник, небезпечна бритва та правильна атмосфера. Підберемо образ, який підкреслить твій характер.",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr",
+                "textFormat": 0
+              }
+            ],
+            "direction": "ltr"
+          }
+        },
+        "links": [],
+        "media": null
+      },
+      "layout": [
+        {
+          "title": "Запис до барбера",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Час оновити стрижку чи освіжити контур бороди? Оберіть зручний час для візиту до барбершопу.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "У календарі оберіть крісло, дату й час, а потім залиште контакти. У каталозі нижче можна записатися на конкретну послугу й переглянути її ціну та тривалість.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "blockName": null,
+          "blockType": "booking"
+        },
+        {
+          "media": 3,
+          "blockName": null,
+          "blockType": "mediaBlock"
+        },
+        {
+          "title": "Послуги барбершопу",
+          "intro": "Оберіть послугу, крісло й час візиту.",
+          "showBooking": true,
+          "blockName": null,
+          "groups": [
+            {
+              "name": "Стрижки",
+              "service": 1,
+              "price": null,
+              "services": [
+                {
+                  "service": 3,
+                  "price": 650,
+                  "subservices": [
+                    {
+                      "service": 4,
+                      "price": 450
+                    }
+                  ]
+                },
+                {
+                  "service": 13,
+                  "price": 720,
+                  "subservices": []
+                },
+                {
+                  "service": 14,
+                  "price": 500,
+                  "subservices": []
+                },
+                {
+                  "service": 15,
+                  "price": 780,
+                  "subservices": []
+                }
+              ]
+            },
+            {
+              "name": "Борода та комплекси",
+              "service": 2,
+              "price": null,
+              "services": [
+                {
+                  "service": 5,
+                  "price": 380,
+                  "subservices": []
+                },
+                {
+                  "service": 6,
+                  "price": 950,
+                  "subservices": []
+                },
+                {
+                  "service": 16,
+                  "price": 560,
+                  "subservices": []
+                },
+                {
+                  "service": 17,
+                  "price": 320,
+                  "subservices": []
+                },
+                {
+                  "service": 18,
+                  "price": 300,
+                  "subservices": []
+                }
+              ]
+            }
+          ],
+          "blockType": "serviceCatalog"
+        },
+        {
+          "heading": "Часті запитання",
+          "blockName": null,
+          "items": [
+            {
+              "question": "Як записатися?",
+              "answer": "Оберіть послугу, доступне крісло, дату й час. Залиште електронну пошту та надішліть заявку."
+            },
+            {
+              "question": "Скільки триває візит?",
+              "answer": "Тривалість указана біля кожної послуги. Класична стрижка займає 45 хвилин, а стрижка з оформленням бороди — 70 хвилин."
+            },
+            {
+              "question": "Що входить у комплекс «Стрижка + борода»?",
+              "answer": "За один візит зробимо стрижку, укладку та оформлення бороди."
+            },
+            {
+              "question": "Коли запис підтверджено?",
+              "answer": "Після надсилання заявка очікує підтвердження. Про зміну статусу повідомимо електронною поштою."
+            }
+          ],
+          "blockType": "faq"
+        }
+      ],
+      "brand": {
+        "name": "Demo Barber Shop",
+        "logo": null,
+        "primaryColor": null
+      },
+      "contact": {
+        "email": null,
+        "phone": null,
+        "address": null
+      },
+      "meta": {
+        "title": "Ідеальна стрижка та бездоганна борода | Demo Barber Shop",
+        "image": 3,
+        "description": "Класичні техніки, гарячий рушник, небезпечна бритва та правильна атмосфера. Підберемо образ, який підкреслить твій характер."
+      }
+    },
+    "en": {
+      "title": "A sharp haircut and a well-groomed beard",
+      "hero": {
+        "type": "lowImpact",
+        "richText": {
+          "root": {
+            "type": "root",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "tag": "h1",
+                "type": "heading",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "A sharp haircut and a well-groomed beard",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr"
+              },
+              {
+                "type": "paragraph",
+                "format": "",
+                "indent": 0,
+                "version": 1,
+                "children": [
+                  {
+                    "mode": "normal",
+                    "text": "Classic techniques, a hot towel and a straight razor. Find a look that feels like you and book a time at Demo Barber Shop.",
+                    "type": "text",
+                    "style": "",
+                    "detail": 0,
+                    "format": 0,
+                    "version": 1
+                  }
+                ],
+                "direction": "ltr",
+                "textFormat": 0
+              }
+            ],
+            "direction": "ltr"
+          }
+        },
+        "links": [],
+        "media": null
+      },
+      "layout": [
+        {
+          "title": "Book a barber appointment",
+          "richText": {
+            "root": {
+              "type": "root",
+              "format": "",
+              "indent": 0,
+              "version": 1,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Time for a haircut or a beard tidy-up? Choose a time that works for your next barbershop visit.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                },
+                {
+                  "type": "paragraph",
+                  "format": "",
+                  "indent": 0,
+                  "version": 1,
+                  "children": [
+                    {
+                      "mode": "normal",
+                      "text": "Choose a chair, date and time, then leave your contact details. Use the catalog below to book a specific service and see its price and duration.",
+                      "type": "text",
+                      "style": "",
+                      "detail": 0,
+                      "format": 0,
+                      "version": 1
+                    }
+                  ],
+                  "direction": "ltr"
+                }
+              ],
+              "direction": "ltr"
+            }
+          },
+          "blockName": null,
+          "blockType": "booking"
+        },
+        {
+          "media": 3,
+          "blockName": null,
+          "blockType": "mediaBlock"
+        },
+        {
+          "title": "Barbershop services",
+          "intro": "Choose a service, a chair and a time for your visit.",
+          "showBooking": true,
+          "blockName": null,
+          "groups": [
+            {
+              "name": "Haircuts",
+              "service": 1,
+              "price": null,
+              "services": [
+                {
+                  "service": 3,
+                  "price": 650,
+                  "subservices": [
+                    {
+                      "service": 4,
+                      "price": 450
+                    }
+                  ]
+                },
+                {
+                  "service": 13,
+                  "price": 720,
+                  "subservices": []
+                },
+                {
+                  "service": 14,
+                  "price": 500,
+                  "subservices": []
+                },
+                {
+                  "service": 15,
+                  "price": 780,
+                  "subservices": []
+                }
+              ]
+            },
+            {
+              "name": "Beard care & packages",
+              "service": 2,
+              "price": null,
+              "services": [
+                {
+                  "service": 5,
+                  "price": 380,
+                  "subservices": []
+                },
+                {
+                  "service": 6,
+                  "price": 950,
+                  "subservices": []
+                },
+                {
+                  "service": 16,
+                  "price": 560,
+                  "subservices": []
+                },
+                {
+                  "service": 17,
+                  "price": 320,
+                  "subservices": []
+                },
+                {
+                  "service": 18,
+                  "price": 300,
+                  "subservices": []
+                }
+              ]
+            }
+          ],
+          "blockType": "serviceCatalog"
+        },
+        {
+          "heading": "Frequently asked questions",
+          "blockName": null,
+          "items": [
+            {
+              "question": "How do I book?",
+              "answer": "Choose a service, an available chair, a date and a time. Enter your email and submit your request."
+            },
+            {
+              "question": "How long does a visit take?",
+              "answer": "The duration is shown next to each service. A classic haircut takes 45 minutes, and a haircut with beard shaping takes 70 minutes."
+            },
+            {
+              "question": "What is included in the haircut and beard package?",
+              "answer": "Your visit includes a haircut, styling and beard shaping."
+            },
+            {
+              "question": "When is my booking confirmed?",
+              "answer": "After you submit your request, it is pending confirmation. We will email you when its status changes."
+            }
+          ],
+          "blockType": "faq"
+        }
+      ],
+      "brand": {
+        "name": "Demo Barber Shop",
+        "logo": null,
+        "primaryColor": null
+      },
+      "contact": {
+        "email": null,
+        "phone": null,
+        "address": null
+      },
+      "meta": {
+        "title": "A sharp haircut and a well-groomed beard | Demo Barber Shop",
+        "image": 3,
+        "description": "Classic techniques, a hot towel and a straight razor. Find a look that feels like you and book a time at Demo Barber Shop."
+      }
+    }
+  }
+}

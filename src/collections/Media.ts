@@ -8,8 +8,10 @@ import {
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { anyone } from '../access/anyone'
-import { authenticated } from '../access/authenticated'
+import { tenantAccess, tenantCreate } from '@/access/tenantAccess'
+import { keepSiteOwner, readSiteContent, siteTenantField } from '@/access/siteAccess'
+
+const manageMedia = tenantAccess('tenant-admin')
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -17,13 +19,16 @@ const dirname = path.dirname(filename)
 export const Media: CollectionConfig = {
   slug: 'media',
   folders: true,
+  lockDocuments: false,
+  hooks: { beforeChange: [keepSiteOwner] },
   access: {
-    create: authenticated,
-    delete: authenticated,
-    read: anyone,
-    update: authenticated,
+    create: tenantCreate('tenant-admin'),
+    delete: manageMedia,
+    read: readSiteContent(false),
+    update: manageMedia,
   },
   fields: [
+    siteTenantField,
     {
       name: 'alt',
       type: 'text',
@@ -40,8 +45,11 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
-    staticDir: path.resolve(dirname, '../../public/media'),
+    staticDir: path.resolve(dirname, '../../.site-media'),
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'private, no-store')
+      return headers
+    },
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     imageSizes: [

@@ -1,33 +1,36 @@
+import { platformContent } from '@/access/siteAccess'
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { getServerSideURL } from '@/utilities/getURL'
+import { tenantLanguages } from '@/site/sitePaths'
 
 const getPagesSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })
-    const SITE_URL =
-      process.env.NEXT_PUBLIC_SERVER_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      'https://example.com'
+    const SITE_URL = getServerSideURL()
 
-    const results = await payload.find({
+    const findPages = (locale: 'uk' | 'en') => payload.find({
       collection: 'pages',
+      locale,
+      fallbackLocale: false,
       overrideAccess: false,
       draft: false,
       depth: 0,
       limit: 1000,
       pagination: false,
-      where: {
-        _status: {
-          equals: 'published',
-        },
-      },
-      select: {
-        slug: true,
-        updatedAt: true,
-      },
+      where: { ...platformContent, _status: { equals: 'published' } },
+      select: { slug: true, updatedAt: true, layout: true },
     })
+    const localizedPages = await Promise.all(tenantLanguages.map(async (locale) => {
+      const { docs } = await findPages(locale)
+      return docs.filter((page) => page.slug && (locale === 'uk' || page.layout?.length))
+        .map(({ slug, updatedAt }) => ({
+          loc: new URL(locale === 'en' ? `/en/${slug}` : slug === 'home' ? '/' : `/${slug}`, SITE_URL).href,
+          lastmod: updatedAt,
+        }))
+    }))
 
     const dateFallback = new Date().toISOString()
 
@@ -42,18 +45,7 @@ const getPagesSitemap = unstable_cache(
       },
     ]
 
-    const sitemap = results.docs
-      ? results.docs
-          .filter((page) => Boolean(page?.slug))
-          .map((page) => {
-            return {
-              loc: page?.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page?.slug}`,
-              lastmod: page.updatedAt || dateFallback,
-            }
-          })
-      : []
-
-    return [...defaultSitemap, ...sitemap]
+    return [...defaultSitemap, ...localizedPages.flat()]
   },
   ['pages-sitemap'],
   {

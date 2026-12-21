@@ -1,3 +1,4 @@
+import { isSuperAdmin } from '@/access/tenantAccess'
 import { createLocalReq, getPayload } from 'payload'
 import { seed } from '@/endpoints/seed'
 import config from '@payload-config'
@@ -12,7 +13,7 @@ export async function POST(): Promise<Response> {
   // Authenticate by passing request headers
   const { user } = await payload.auth({ headers: requestHeaders })
 
-  if (!user) {
+  if (!user || !isSuperAdmin(user)) {
     return new Response('Action forbidden.', { status: 403 })
   }
 
