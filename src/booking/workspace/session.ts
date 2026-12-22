@@ -8,6 +8,7 @@ import config from '@payload-config'
 import { getTenantIDs, requireTransaction } from '@/access/tenantAccess'
 import type { User } from '@/payload-types'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
+import { resolvePublicTenant, type PublicTenant } from '@/site/resolvePublicTenant'
 import { workspaceCalendarPath, workspaceLoginPagePath, type TenantLanguage } from '@/site/sitePaths'
 import { getServerSideURL } from '@/utilities/getURL'
 
@@ -21,6 +22,18 @@ export function workspaceOrigin() {
 export function isWorkspaceHost(headers: Headers) {
   const host = normalizeHost(headers.get('host'))
   return Boolean(host && host === getPlatformHost())
+}
+
+export type WorkspaceSite = { origin: string; tenant?: PublicTenant }
+
+// The team workspace opens on the platform host and on the address of each active tenant.
+export async function getWorkspaceSite(headers: Headers): Promise<WorkspaceSite | null> {
+  if (isWorkspaceHost(headers)) return { origin: workspaceOrigin() }
+
+  const payload = await getPayload({ config })
+  const tenant = await resolvePublicTenant({ headers, payload })
+  if (!tenant) return null
+  return { origin: new URL(`${new URL(workspaceOrigin()).protocol}//${headers.get('host')}`).origin, tenant }
 }
 
 export function workspaceCookieOptions() {
@@ -91,7 +104,7 @@ async function readSession(payload: Payload, token: string) {
     })
     const userId = Number(claims.sub)
     return Number.isSafeInteger(userId) && userId > 0 && claims.jti
-      ? { userId, sessionId: claims.jti }
+      ? { userId, sessionId: claims.jti, tenantId: claims.tenant }
       : null
   } catch {
     return null
@@ -99,10 +112,13 @@ async function readSession(payload: Payload, token: string) {
 }
 
 export async function authenticateWorkspace(headers: Headers, token?: string) {
-  if (!token || !isWorkspaceHost(headers)) return null
+  if (!token) return null
+  const site = await getWorkspaceSite(headers)
+  if (!site) return null
   const payload = await getPayload({ config })
   const session = await readSession(payload, token)
-  if (!session) return null
+  // A session issued on one tenant's domain must not work on another tenant or the platform.
+  if (!session || session.tenantId !== site.tenant?.id) return null
 
   const user = await payload.findByID({
     collection: 'users',
@@ -118,7 +134,14 @@ export async function authenticateWorkspace(headers: Headers, token?: string) {
   if (!user || !active) return null
 
   const req = await createLocalReq({ req: { headers }, user: { ...user, collection: 'users' } }, payload)
-  return { req, ...session }
+  return { req, userId: session.userId, sessionId: session.sessionId }
+}
+
+export async function openTenantWorkspace(headers: Headers, slug: string, token?: string) {
+  const session = await authenticateWorkspace(headers, token)
+  if (!session) return null
+  const [tenant] = await workspaceTenants(session.req, slug)
+  return tenant ?? null
 }
 
 export function passwordSession(token: string) {
@@ -127,8 +150,8 @@ export function passwordSession(token: string) {
   return typeof sid === 'string' && typeof exp === 'number' ? { sessionId: sid, expires: exp } : null
 }
 
-export async function issueWorkspaceCookie(payload: Payload, userId: number, sessionId: string, expires: number) {
-  return new SignJWT({})
+export async function issueWorkspaceCookie(payload: Payload, userId: number, sessionId: string, expires: number, tenantId?: number) {
+  return new SignJWT({ tenant: tenantId })
     .setProtectedHeader({ alg: 'HS256' })
     .setAudience(sessionAudience)
     .setSubject(String(userId))

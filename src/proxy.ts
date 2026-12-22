@@ -5,11 +5,12 @@ import payloadConfig from '@payload-config'
 import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/site/hosts'
 import { publicBookingEndpoints } from '@/booking'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
-import { getServerSideURL } from '@/utilities/getURL'
+import { getWorkspaceSite, workspaceLoginPath, workspaceOrigin } from '@/booking/workspace/session'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
   tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
-  workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
+  tenantWorkspaceLoginPath, tenantWorkspacePath, workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
+  workspaceRootPath,
 } from '@/site/sitePaths'
 
 const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions'])
@@ -47,40 +48,46 @@ export async function proxy(request: NextRequest) {
   if (first === tenantSitePrefix || pathname === tenantSitemapPath || first === 'auth' || first === 'login') return notFound()
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
-  if (pathname === workspaceCalendarPath || pathname === workspaceLoginPagePath) {
+  const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
+  const workspacePage = [workspaceRootPath, workspaceCalendarPath, workspaceLoginPagePath].find((path) =>
+    pathname === path || pathname === `/${workspaceLanguage}${path}`,
+  )
+  if (workspacePage) {
     if (method !== 'GET' && method !== 'HEAD') return notFound()
     const requestedLanguage = request.nextUrl.searchParams.get('lang')
-    const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : defaultTenantLanguage
     if (platform) {
+      if (pathname !== workspacePage) return notFound()
+      const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : defaultTenantLanguage
+      // The login page forwards a signed-in user to the calendar.
+      if (workspacePage === workspaceRootPath) {
+        return NextResponse.redirect(new URL(workspaceLoginPath(language), workspaceOrigin()))
+      }
       requestHeaders.set(workspaceHeader, 'true')
       requestHeaders.set(platformPageLanguageHeader, language)
       const response = next()
       response.headers.set('Cache-Control', 'private, no-store')
       return response
     }
-    if (pathname === workspaceLoginPagePath) {
-      if (isServiceHost(host)) return notFound()
-      const payload = await getPayload({ config: payloadConfig })
-      const tenant = await resolvePublicTenant({ headers: request.headers, payload })
-      if (!tenant) return notFound()
-      const url = new URL(workspaceCalendarPath, getServerSideURL())
-      url.searchParams.set('tenant', tenant.slug)
-      url.searchParams.set('lang', language)
-      return NextResponse.redirect(url)
+
+    const site = await getWorkspaceSite(request.headers)
+    if (!site?.tenant) return notFound()
+    const { searchParams } = request.nextUrl
+    // The host and path already name the tenant and language; older links repeat them in the query.
+    if (workspacePage === workspaceRootPath || searchParams.has('tenant') || searchParams.has('lang')) {
+      const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : workspaceLanguage
+      const path = workspacePage === workspaceCalendarPath ? tenantWorkspacePath(language) : tenantWorkspaceLoginPath(language)
+      return NextResponse.redirect(new URL(path, site.origin))
     }
-  }
-  const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
-  if (pathname === workspaceCalendarPath || pathname === `/${workspaceLanguage}${workspaceCalendarPath}`) {
-    if (isServiceHost(host) || (method !== 'GET' && method !== 'HEAD')) return notFound()
-    const payload = await getPayload({ config: payloadConfig })
-    const tenant = await resolvePublicTenant({ headers: request.headers, payload })
-    if (!tenant) return notFound()
-    requestHeaders.set(tenantRouteHeader, `${tenant.slug}/${workspaceLanguage}${workspaceCalendarPath}`)
+    requestHeaders.set(tenantRouteHeader, `${site.tenant.slug}/${workspaceLanguage}${workspacePage}`)
     requestHeaders.set(tenantLanguageHeader, workspaceLanguage)
-    return next()
+    const response = next()
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
   }
   if (first === 'api') {
-    if (segments[1] === 'workspace' || segments[1] === 'workspace-auth') return platform ? next() : notFound()
+    if (segments[1] === 'workspace' || segments[1] === 'workspace-auth') {
+      return platform || !isServiceHost(host) ? next() : notFound()
+    }
     if (admin) return next()
     if (platform) {
       const mediaFile = (method === 'GET' || method === 'HEAD') && pathname.startsWith('/api/media/file/')

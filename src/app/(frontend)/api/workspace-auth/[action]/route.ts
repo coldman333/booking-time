@@ -4,23 +4,32 @@ import type { Payload } from 'payload'
 import config from '@payload-config'
 
 import type { User } from '@/payload-types'
-import { defaultTenantLanguage, isTenantLanguage, type TenantLanguage } from '@/site/sitePaths'
 import {
-  authenticateWorkspace, createGoogleSession, isWorkspaceHost, issueWorkspaceCookie, passwordSession,
-  revokeWorkspaceSession, workspaceCookieName, workspaceCookieOptions, workspaceLoginPath, workspaceOrigin,
-  workspacePath, workspaceTenants, workspaceTenantSlug,
+  defaultTenantLanguage, isTenantLanguage, tenantWorkspaceLoginPath, tenantWorkspacePath, type TenantLanguage,
+} from '@/site/sitePaths'
+import {
+  authenticateWorkspace, createGoogleSession, getWorkspaceSite, issueWorkspaceCookie, passwordSession,
+  revokeWorkspaceSession, workspaceCookieName, workspaceCookieOptions, workspaceLoginPath,
+  workspacePath, workspaceTenants, workspaceTenantSlug, type WorkspaceSite,
 } from '@/booking/workspace/session'
 import {
-  googleFlowAge, googleWorkspaceEmail, googleWorkspaceEnabled, readGoogleWorkspaceFlow, startGoogleWorkspaceLogin,
+  googleFlowAge, googleWorkspaceEmail, googleWorkspaceEnabled, readGoogleReturnOrigin, readGoogleWorkspaceFlow,
+  startGoogleWorkspaceLogin,
 } from '@/booking/workspace/google'
 
 type Context = { params: Promise<{ action: string }> }
 
-function redirectTo(path: string | URL) {
-  return NextResponse.redirect(new URL(path, workspaceOrigin()), {
+function redirectTo(site: WorkspaceSite, path: string | URL) {
+  return NextResponse.redirect(new URL(path, site.origin), {
     status: 303,
     headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
   })
+}
+
+function redirectToLogin(site: WorkspaceSite, language: TenantLanguage, tenant?: string, failed = false) {
+  return redirectTo(site, site.tenant
+    ? tenantWorkspaceLoginPath(language, failed)
+    : workspaceLoginPath(language, tenant, failed))
 }
 
 function languageFrom(value: unknown) {
@@ -32,9 +41,10 @@ async function canOpenWorkspace(payload: Payload, headers: Headers, user: User, 
   return (await workspaceTenants(req, tenant)).length > 0
 }
 
-async function signedIn(payload: Payload, userId: number, session: { sessionId: string; expires: number }, language: TenantLanguage, tenant?: string) {
-  const response = redirectTo(workspacePath(language, tenant))
-  response.cookies.set(workspaceCookieName('session'), await issueWorkspaceCookie(payload, userId, session.sessionId, session.expires), {
+async function signedIn(site: WorkspaceSite, payload: Payload, userId: number, session: { sessionId: string; expires: number }, language: TenantLanguage, tenant?: string) {
+  const response = redirectTo(site, site.tenant ? tenantWorkspacePath(language) : workspacePath(language, tenant))
+  const token = await issueWorkspaceCookie(payload, userId, session.sessionId, session.expires, site.tenant?.id)
+  response.cookies.set(workspaceCookieName('session'), token, {
     ...workspaceCookieOptions(),
     expires: new Date(session.expires * 1000),
   })
@@ -42,7 +52,8 @@ async function signedIn(payload: Payload, userId: number, session: { sessionId: 
 }
 
 export async function GET(request: NextRequest, context: Context) {
-  if (!isWorkspaceHost(request.headers)) return new Response(null, { status: 404 })
+  const site = await getWorkspaceSite(request.headers)
+  if (!site) return new Response(null, { status: 404 })
   const { action } = await context.params
   if (!googleWorkspaceEnabled() || (action !== 'google' && action !== 'google-callback')) {
     return new Response(null, { status: 404 })
@@ -52,26 +63,40 @@ export async function GET(request: NextRequest, context: Context) {
   const query = request.nextUrl.searchParams
   if (action === 'google') {
     const language = languageFrom(query.get('lang'))
-    const tenant = workspaceTenantSlug(query.get('tenant'))
-    const { flow, url } = await startGoogleWorkspaceLogin(payload, language, tenant)
-    const response = redirectTo(url)
+    const tenant = site.tenant?.slug ?? workspaceTenantSlug(query.get('tenant'))
+    const { flow, url } = await startGoogleWorkspaceLogin(
+      payload, language, tenant, site.tenant && site.origin,
+    )
+    const response = redirectTo(site, url)
     response.cookies.set(workspaceCookieName('oauth'), flow, { ...workspaceCookieOptions(), maxAge: googleFlowAge })
     return response
   }
 
-  const flow = await readGoogleWorkspaceFlow(payload, request.cookies.get(workspaceCookieName('oauth'))?.value)
-  const failure = () => redirectTo(workspaceLoginPath(flow?.language ?? defaultTenantLanguage, flow?.tenant, true))
   const code = query.get('code')
-  let response = failure()
-  if (flow && code && query.get('state') === flow.state) {
+  const state = query.get('state')
+  if (!site.tenant) {
+    const origin = await readGoogleReturnOrigin(payload, state)
+    if (origin && state) {
+      // The tenant address holds the flow cookie, so the sign-in finishes there.
+      const callback = new URL(request.nextUrl.pathname, origin)
+      callback.searchParams.set('state', state)
+      if (code) callback.searchParams.set('code', code)
+      return redirectTo(site, callback)
+    }
+  }
+
+  const flow = await readGoogleWorkspaceFlow(payload, request.cookies.get(workspaceCookieName('oauth'))?.value)
+  const tenant = site.tenant?.slug ?? flow?.tenant
+  let response = redirectToLogin(site, flow?.language ?? defaultTenantLanguage, tenant, true)
+  if (flow && code && state === flow.state) {
     try {
       const email = await googleWorkspaceEmail(code, flow.verifier, flow.nonce)
       const { docs: [user] } = email ? await payload.find({
         collection: 'users', where: { email: { equals: email } }, limit: 1, depth: 0, overrideAccess: true,
       }) : { docs: [] }
-      if (email && user && await canOpenWorkspace(payload, request.headers, user, flow.tenant)) {
+      if (email && user && await canOpenWorkspace(payload, request.headers, user, tenant)) {
         const session = await createGoogleSession(payload, user.id, email)
-        response = await signedIn(payload, user.id, session, flow.language, flow.tenant)
+        response = await signedIn(site, payload, user.id, session, flow.language, tenant)
       }
     } catch {
       payload.logger.warn('Workspace Google sign-in failed')
@@ -82,26 +107,27 @@ export async function GET(request: NextRequest, context: Context) {
 }
 
 export async function POST(request: NextRequest, context: Context) {
-  if (!isWorkspaceHost(request.headers)) return new Response(null, { status: 404 })
-  if (request.headers.get('origin') !== workspaceOrigin()) return new Response(null, { status: 403 })
+  const site = await getWorkspaceSite(request.headers)
+  if (!site) return new Response(null, { status: 404 })
+  if (request.headers.get('origin') !== site.origin) return new Response(null, { status: 403 })
   const { action } = await context.params
   if (action !== 'login' && action !== 'logout') return new Response(null, { status: 404 })
 
   const form = await request.formData().catch(() => null)
   if (!form) return new Response(null, { status: 400 })
   const language = languageFrom(form.get('lang'))
-  const tenant = workspaceTenantSlug(form.get('tenant'))
+  const tenant = site.tenant?.slug ?? workspaceTenantSlug(form.get('tenant'))
   if (action === 'logout') {
     const session = await authenticateWorkspace(request.headers, request.cookies.get(workspaceCookieName('session'))?.value)
     if (session) await revokeWorkspaceSession(session.req, session.userId, session.sessionId)
-    const response = redirectTo(workspaceLoginPath(language, tenant))
+    const response = redirectToLogin(site, language, tenant)
     response.cookies.set(workspaceCookieName('session'), '', { ...workspaceCookieOptions(), maxAge: 0 })
     return response
   }
 
   const email = form.get('email')
   const password = form.get('password')
-  const failure = () => redirectTo(workspaceLoginPath(language, tenant, true))
+  const failure = () => redirectToLogin(site, language, tenant, true)
   if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || email.length > 254 || password.length > 1024) {
     return failure()
   }
@@ -120,7 +146,7 @@ export async function POST(request: NextRequest, context: Context) {
       return failure()
     }
 
-    return signedIn(payload, result.user.id, session, language, tenant)
+    return signedIn(site, payload, result.user.id, session, language, tenant)
   } catch (error) {
     if (!(error instanceof APIError) || error.status >= 500) throw error
     return failure()

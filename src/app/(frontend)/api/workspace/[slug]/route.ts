@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 
 import { handleWorkspaceRequest } from '@/booking/workspace/server'
-import { authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceOrigin, workspaceTenants, workspaceTenantSlug } from '@/booking/workspace/session'
+import { authenticateWorkspace, getWorkspaceSite, workspaceCookieName, workspaceTenants, workspaceTenantSlug } from '@/booking/workspace/session'
 import { defaultTenantLanguage, isTenantLanguage } from '@/site/sitePaths'
 
 const cacheHeaders = { 'Cache-Control': 'private, no-store' }
@@ -12,8 +12,9 @@ function errorResponse(message: string, status: number) {
 }
 
 async function workspaceRequest(request: NextRequest, context: Context) {
-  if (!isWorkspaceHost(request.headers)) return errorResponse('Not found', 404)
-  if (request.method === 'POST' && request.headers.get('origin') !== workspaceOrigin()) {
+  const site = await getWorkspaceSite(request.headers)
+  if (!site) return errorResponse('Not found', 404)
+  if (request.method === 'POST' && request.headers.get('origin') !== site.origin) {
     return errorResponse('Forbidden', 403)
   }
 
@@ -21,7 +22,7 @@ async function workspaceRequest(request: NextRequest, context: Context) {
   if (!session) return errorResponse('Sign in required', 401)
 
   const slug = workspaceTenantSlug((await context.params).slug)
-  if (!slug) return errorResponse('Organization not found', 404)
+  if (!slug || (site.tenant && site.tenant.slug !== slug)) return errorResponse('Organization not found', 404)
 
   const [tenant] = await workspaceTenants(session.req, slug)
   if (!tenant) return errorResponse('Organization not found', 404)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
-import { tenantWorkspacePath, type TenantLanguage } from '@/site/sitePaths'
+import type { TenantLanguage } from '@/site/sitePaths'
 import { currencyScale } from '@/booking/money'
 
 import { getWeek, moveDay, type DemoBooking, type DemoClock } from './demoCalendar'
@@ -269,7 +269,6 @@ export function useLiveCalendar({ tenant, language, date, mode, selected, setClo
 
   return {
     copy, endpoint, timeZone, status, busy, save, updateStatus,
-    scheduleHref: `${tenantWorkspacePath('uk')}?${new URLSearchParams({ tenant: tenant.slug, lang: language })}`,
     bookings: view?.bookings ?? [], resources: view?.resources ?? [], windows: view?.windows ?? [],
     services: data?.services ?? [], gridStart: view?.gridStart ?? 480, gridEnd: view?.gridEnd ?? 1200,
     getDailyLoad: view?.getDailyLoad ?? (() => new Map<string, number>()),

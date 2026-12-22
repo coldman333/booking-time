@@ -142,7 +142,7 @@ function Details({ booking, reschedule, setStatus, copy, resource, live }: {
 type Tenant = { slug: string; name: string; timeZone: string }
 type CalendarProps = { language: TenantLanguage; initialClock: DemoClock; logo?: ReactNode; teamEntry?: ReactNode }
 type LiveCalendarProps = Pick<CalendarProps, 'language' | 'logo'> & {
-  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock
+  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock; scheduleHref?: string
 }
 
 export function LiveCalendarWorkspace(props: LiveCalendarProps) {
@@ -153,8 +153,8 @@ export function CalendarWorkspace(props: CalendarProps & { demo: DemoCalendarDat
   return <Workspace {...props} />
 }
 
-function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo }: CalendarProps & {
-  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData
+function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo, scheduleHref }: CalendarProps & {
+  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData; scheduleHref?: string
 }) {
   const copy = workspaceMessages[language]
   const [clock, setClock] = useState(initialClock)
@@ -295,7 +295,7 @@ function Workspace({ language, initialClock, logo, tenant, organizationSelector,
           />
         )}
         <nav className={styles.navigation} aria-label={copy.workspace}>
-          <a href={live?.scheduleHref ?? tenantWorkspacePath(language)} aria-current="page" title={sidebarCollapsed ? copy.schedule : undefined}>
+          <a href={scheduleHref ?? tenantWorkspacePath(language)} aria-current="page" title={sidebarCollapsed ? copy.schedule : undefined}>
             <CalendarDays /><span className={styles.navLabel}>{copy.schedule}</span>
           </a>
           {navigation.map(({ Icon }, index) => {

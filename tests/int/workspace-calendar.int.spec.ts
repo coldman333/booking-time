@@ -27,6 +27,8 @@ describe('staff workspace tenant isolation', () => {
     payload = await getPayload({ config: await config })
     a = await payload.create({ collection: 'tenants', data: { name: 'Workspace A', slug: `wa-${suffix}`, status: 'active', tier: 'free', maxResources: 2 } })
     b = await payload.create({ collection: 'tenants', data: { name: 'Workspace B', slug: `wb-${suffix}`, status: 'active', tier: 'free', maxResources: 2 } })
+    // The first user in an empty database becomes a super-admin without memberships.
+    await payload.create({ collection: 'users', data: { email: `bootstrap-${suffix}@example.com`, password: 'test-password', roles: ['super-admin'] } })
     user = await payload.create({ collection: 'users', data: { email: `workspace-${suffix}@example.com`, password: 'test-password', roles: [], tenants: [{ tenant: a.id, roles: ['staff'] }, { tenant: b.id, roles: ['staff'] }] } })
     resourceA = (await payload.create({ collection: 'resources', data: { tenant: a.id, name: 'Workspace resource A' } })).id
     resourceB = (await payload.create({ collection: 'resources', data: { tenant: b.id, name: 'Workspace resource B' } })).id
@@ -44,7 +46,7 @@ describe('staff workspace tenant isolation', () => {
     for (const collection of ['bookings', 'services', 'schedules', 'customers', 'resources', 'booking-settings', 'access-codes'] as const) {
       await payload.delete({ collection, where: { tenant: { in: [a?.id, b?.id].filter(Boolean) } } })
     }
-    await payload.delete({ collection: 'users', where: { email: { equals: `workspace-${suffix}@example.com` } } })
+    await payload.delete({ collection: 'users', where: { email: { in: [`workspace-${suffix}@example.com`, `bootstrap-${suffix}@example.com`] } } })
     await payload.delete({ collection: 'tenants', where: { id: { in: [a?.id, b?.id].filter(Boolean) } } })
     await payload.db.destroy?.()
   }, 60_000)
@@ -68,6 +70,21 @@ describe('staff workspace tenant isolation', () => {
     expect(await authenticateWorkspace(new Headers({ host: 'foreign.example.com' }), token)).toBeNull()
     await revokeWorkspaceSession(authenticated!.req, user.id, session.sessionId)
     expect(await authenticateWorkspace(headers, token)).toBeNull()
+  })
+
+  it('keeps a session on the address of the tenant that issued it', async () => {
+    const { authenticateWorkspace, createGoogleSession, issueWorkspaceCookie, openTenantWorkspace } = await import('@/booking/workspace/session')
+    const session = await createGoogleSession(payload, user.id, user.email)
+    const tokenA = await issueWorkspaceCookie(payload, user.id, session.sessionId, session.expires, a.id)
+    const platformToken = await issueWorkspaceCookie(payload, user.id, session.sessionId, session.expires)
+    const platform = new Headers({ host: '127.0.0.1:3100' })
+    const siteA = new Headers({ host: `${a.slug}.booking-test.local` })
+    const siteB = new Headers({ host: `${b.slug}.booking-test.local` })
+    expect((await openTenantWorkspace(siteA, a.slug, tokenA))?.id).toBe(a.id)
+    // The user belongs to both organizations, so only the session binding can refuse these.
+    expect(await authenticateWorkspace(siteB, tokenA)).toBeNull()
+    expect(await authenticateWorkspace(platform, tokenA)).toBeNull()
+    expect(await authenticateWorkspace(siteA, platformToken)).toBeNull()
   })
 
   it('isolates calendar, details, resource filters and search for both organizations', async () => {

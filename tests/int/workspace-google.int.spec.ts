@@ -4,7 +4,7 @@ import { generateKeyPair, SignJWT } from 'jose'
 import type { Payload } from 'payload'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { googleWorkspaceEmail, readGoogleWorkspaceFlow, startGoogleWorkspaceLogin } from '@/booking/workspace/google'
+import { googleWorkspaceEmail, readGoogleReturnOrigin, readGoogleWorkspaceFlow, startGoogleWorkspaceLogin } from '@/booking/workspace/google'
 
 const keys = generateKeyPair('RS256')
 vi.mock('jose', async (importOriginal) => ({
@@ -37,6 +37,17 @@ describe('workspace Google login', () => {
     expect(url.searchParams.get('nonce')).toBe(claims?.nonce)
     expect(url.searchParams.get('code_challenge')).toBe(createHash('sha256').update(claims!.verifier).digest('base64url'))
     expect(await readGoogleWorkspaceFlow({ secret: 'different-test-key' } as Payload, flow)).toBeNull()
+  })
+
+  it('returns a tenant sign-in to its own domain through the registered callback', async () => {
+    const { flow, url } = await startGoogleWorkspaceLogin(app, 'uk', 'team-a', 'https://team-a.example.org')
+    const state = url.searchParams.get('state')
+    expect(url.searchParams.get('redirect_uri')).toBe('https://booking.example.com/api/workspace-auth/google-callback')
+    expect((await readGoogleWorkspaceFlow(app, flow))?.state).toBe(state)
+    expect(await readGoogleReturnOrigin(app, state)).toBe('https://team-a.example.org')
+    expect(await readGoogleReturnOrigin({ secret: 'different-test-key' } as Payload, state)).toBeNull()
+    // The flow cookie shares the key but must not work as a return address.
+    expect(await readGoogleReturnOrigin(app, flow)).toBeNull()
   })
 
   it('accepts an authoritative verified address and checks the nonce and audience', async () => {

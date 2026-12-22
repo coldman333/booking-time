@@ -4,6 +4,7 @@ export const tenantLanguageHeader = 'x-booking-site-language'
 export const defaultTenantLanguage = 'uk'
 export const tenantPreviewPath = '/tenant-preview'
 export const tenantSitemapPath = '/tenant-sitemap.xml'
+export const workspaceRootPath = '/workspace'
 export const workspaceCalendarPath = '/workspace/calendar'
 export const workspaceLoginPagePath = '/workspace/login'
 export const workspaceHeader = 'x-booking-workspace'
@@ -25,6 +26,11 @@ export function tenantPagePath(language: TenantLanguage, slug: string): string {
 
 export function tenantWorkspacePath(language: TenantLanguage): string {
   return language === defaultTenantLanguage ? workspaceCalendarPath : `/${language}${workspaceCalendarPath}`
+}
+
+export function tenantWorkspaceLoginPath(language: TenantLanguage, failed = false): string {
+  const path = language === defaultTenantLanguage ? workspaceLoginPagePath : `/${language}${workspaceLoginPagePath}`
+  return failed ? `${path}?error=sign-in` : path
 }
 
 export const platformPageLanguageHeader = 'x-booking-platform-language'

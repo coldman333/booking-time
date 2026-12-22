@@ -32,6 +32,65 @@ test.describe('Authenticated workspace', () => {
     await payload.db.destroy?.()
   })
 
+  test('keeps the team on the tenant domain through sign-in', async ({ page, request }) => {
+    const [home, other] = ['a', 'b'].map((name) => `http://team-${name}-${suffix}.localhost:3100`)
+    for (const [index, origin] of [home, other].entries()) {
+      await payload.update({ collection: 'tenants', id: tenants[index], data: { customDomain: new URL(origin).hostname } })
+      await payload.update({ collection: 'tenants', id: tenants[index], data: { customDomainStatus: 'verified' } })
+    }
+
+    await page.goto(`${home}/workspace/calendar?tenant=${slugs[0]}&lang=en`)
+    await expect(page).toHaveURL(`${home}/en/workspace/login`)
+    await page.goto(`${home}/workspace`)
+    await expect(page).toHaveURL(`${home}/workspace/login`)
+    await page.goto(`${home}/en/workspace`)
+    await expect(page).toHaveURL(`${home}/en/workspace/login`)
+
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill('wrong-password')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page).toHaveURL(`${home}/en/workspace/login?error=sign-in`)
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page).toHaveURL(`${home}/en/workspace/calendar`)
+    await expect(page.getByText('Customer 0', { exact: true }).filter({ visible: true }).first()).toBeVisible()
+    await page.goto(`${home}/workspace/`)
+    await expect(page).toHaveURL(`${home}/workspace/calendar`)
+
+    const query = 'lang=en&action=calendar&from=2030-01-01&to=2030-01-02'
+    expect((await page.request.get(`${home}/api/workspace/${slugs[0]}?${query}`)).status()).toBe(200)
+    expect((await page.request.get(`${home}/api/workspace/${slugs[1]}?${query}`)).status()).toBe(404)
+    const session = (await page.context().cookies(home)).find(({ name }) => name.endsWith('booking-workspace-session'))!
+    const cookie = `${session.name}=${session.value}`
+    expect((await request.get(`${other}/api/workspace/${slugs[1]}?${query}`, { headers: { cookie } })).status()).toBe(401)
+
+    await page.goto(`${home}/en/workspace/calendar`)
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL(`${home}/en/workspace/login`)
+    await page.goto(`${home}/en/workspace/calendar`)
+    await expect(page).toHaveURL(`${home}/en/workspace/login`)
+  })
+
+  test('returns the Google callback to the tenant domain', async ({ request }) => {
+    const { startGoogleWorkspaceLogin } = await import('../../src/booking/workspace/google')
+    const origin = `http://team-c-${suffix}.localhost:3100`
+    const { url } = await startGoogleWorkspaceLogin(payload, 'uk', slugs[0], origin)
+    const state = url.searchParams.get('state')!
+    const callback = await request.get('/api/workspace-auth/google-callback', { params: { state, code: 'test-code' }, maxRedirects: 0 })
+    expect(callback.status()).toBe(303)
+    const target = new URL(callback.headers().location)
+    expect(target.origin + target.pathname).toBe(`${origin}/api/workspace-auth/google-callback`)
+    expect(target.searchParams.get('code')).toBe('test-code')
+    const forged = await request.get('/api/workspace-auth/google-callback', { params: { state: 'forged', code: 'test-code' }, maxRedirects: 0 })
+    expect(new URL(forged.headers().location).pathname).toBe('/workspace/login')
+  })
+
+  test('opens the login from the workspace root on the platform', async ({ page }) => {
+    await page.goto('/workspace/')
+    await expect(page).toHaveURL(/127\.0\.0\.1:3100\/workspace\/login/)
+  })
+
   for (const [label, width, height] of [['desktop', 1280, 800], ['mobile', 390, 844]] as const) {
     test(`logs in and isolates switched organizations on ${label}`, async ({ page, request }) => {
       await page.setViewportSize({ width, height })

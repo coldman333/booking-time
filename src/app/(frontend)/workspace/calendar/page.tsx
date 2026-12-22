@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
 import { LiveCalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
+import { WorkspaceSignOut } from '@/booking/workspace/WorkspaceSignIn'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import {
   authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLoginPath, workspacePath, workspaceTenants, workspaceTenantSlug,
@@ -48,11 +49,7 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
         </label>
         {organizations.length > 1 && <Button type="submit" size="sm" variant="outline">{english ? 'Switch' : 'Перемкнути'}</Button>}
       </form>
-      <form method="post" action="/api/workspace-auth/logout">
-        <input type="hidden" name="lang" value={language} />
-        <input type="hidden" name="tenant" value={tenant.slug} />
-        <Button type="submit" size="sm" variant="ghost">{english ? 'Sign out' : 'Вийти'}</Button>
-      </form>
+      <WorkspaceSignOut language={language} tenant={tenant.slug} />
     </div>
   )
 
@@ -63,6 +60,7 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
       tenant={{ slug: tenant.slug, name: tenant.name, timeZone }}
       initialClock={getWorkspaceClock(timeZone)}
       organizationSelector={selector}
+      scheduleHref={workspacePath(language, tenant.slug)}
     />
   )
 }

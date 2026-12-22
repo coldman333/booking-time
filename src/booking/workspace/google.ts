@@ -6,6 +6,7 @@ import { workspaceOrigin, workspaceSessionKey, workspaceTenantSlug } from './ses
 import { isTenantLanguage, type TenantLanguage } from '@/site/sitePaths'
 
 const oauthAudience = 'booking-workspace-google'
+const returnAudience = 'booking-workspace-google-return'
 const googleJWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 export const googleFlowAge = 600
 
@@ -21,8 +22,31 @@ function randomToken() {
   return randomBytes(32).toString('base64url')
 }
 
-export async function startGoogleWorkspaceLogin(payload: Payload, language: TenantLanguage, tenant?: string) {
-  const state = randomToken()
+// Google accepts only the registered platform callback, so the state names the tenant address to return to.
+function signReturnState(payload: Payload, returnOrigin: string) {
+  return new SignJWT({ origin: returnOrigin })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setAudience(returnAudience)
+    .setJti(randomToken())
+    .setIssuedAt()
+    .setExpirationTime(`${googleFlowAge}s`)
+    .sign(workspaceSessionKey(payload))
+}
+
+export async function readGoogleReturnOrigin(payload: Payload, state: string | null) {
+  if (!state) return null
+  try {
+    const { payload: { origin } } = await jwtVerify(state, workspaceSessionKey(payload), {
+      algorithms: ['HS256'], audience: returnAudience, requiredClaims: ['exp'],
+    })
+    return typeof origin === 'string' ? origin : null
+  } catch {
+    return null
+  }
+}
+
+export async function startGoogleWorkspaceLogin(payload: Payload, language: TenantLanguage, tenant?: string, returnOrigin?: string) {
+  const state = returnOrigin ? await signReturnState(payload, returnOrigin) : randomToken()
   const nonce = randomToken()
   const verifier = randomToken()
   const flow = await new SignJWT({ state, nonce, verifier, language, tenant })

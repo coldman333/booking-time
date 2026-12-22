@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 import { redirects } from './redirects'
-import { platformPageLanguageHeader, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath, workspaceCalendarPath } from './src/site/sitePaths'
+import { platformPageLanguageHeader, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath, workspaceCalendarPath, workspaceLoginPagePath } from './src/site/sitePaths'
 
 import { getServerSideURL } from './src/utilities/getURL'
 
@@ -64,15 +64,15 @@ const nextConfig: NextConfig = {
           has: [{ type: 'header', key: tenantRouteHeader, value: 'sitemap' }],
           destination: tenantSitemapPath,
         },
-        {
-          source: `/:locale(uk|en)?${workspaceCalendarPath}`,
+        ...[workspaceCalendarPath, workspaceLoginPagePath].map((path) => ({
+          source: `/:locale(uk|en)?${path}`,
           has: [{
-            type: 'header',
+            type: 'header' as const,
             key: tenantRouteHeader,
-            value: `(?<tenant>[a-z0-9-]+)/(?<lang>uk|en)${workspaceCalendarPath}`,
+            value: `(?<tenant>[a-z0-9-]+)/(?<lang>uk|en)${path}`,
           }],
-          destination: `/${tenantSitePrefix}/:tenant/:lang${workspaceCalendarPath}`,
-        },
+          destination: `/${tenantSitePrefix}/:tenant/:lang${path}`,
+        })),
         {
           source: '/((?!_next/static/|favicon\\.ico$|favicon\\.svg$).*)',
           has: [{
