@@ -99,7 +99,7 @@ async function main() {
           }
           if (withDemoEmail) {
             const formBlock = page.layout.find((block) => block.blockType === 'formBlock' && block.blockName === 'lead')
-            const formID = getRelationshipID(formBlock?.form)
+            const formID = formBlock?.blockType === 'formBlock' ? getRelationshipID(formBlock.form) : null
             if (formID == null) throw new Error(`Missing lead form on ${slug} (${locale}).`)
             if (forms.has(formID) && forms.get(formID) !== locale) {
               throw new Error('The demo forms must be separate for uk and en.')
