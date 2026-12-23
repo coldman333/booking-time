@@ -4,6 +4,7 @@ import React, { Fragment } from 'react'
 import type { Page, ServiceCatalogBlock } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 
+import { DemosBlock } from '@/blocks/Demos/Component'
 import { FAQBlock } from '@/blocks/FAQ/Component'
 import { PricingBlock } from '@/blocks/Pricing/Component'
 import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
@@ -28,12 +29,13 @@ export const RenderBlocks: React.FC<{
   blocks: Page['layout'][0][]
   language?: TenantLanguage
   bookingLead?: boolean
+  demosAnchor?: string
   pricingAnchor?: string
   pricingLeadHref?: string
   tenant?: PublicTenant
   preview?: boolean
 }> = (props) => {
-  const { blocks, language, bookingLead, pricingAnchor, pricingLeadHref, tenant, preview } = props
+  const { blocks, language, bookingLead, demosAnchor, pricingAnchor, pricingLeadHref, tenant, preview } = props
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
@@ -41,6 +43,7 @@ export const RenderBlocks: React.FC<{
     const leadHref = pricingLeadHref ?? (blocks.some((block) => block.blockType === 'formBlock' && block.blockName === 'lead')
       ? '#lead'
       : `${language === 'en' ? '/en' : ''}/booking#lead`)
+    const firstDemos = blocks.findIndex((block) => block.blockType === 'demos')
     const firstPricing = blocks.findIndex((block) => block.blockType === 'pricing')
     // Stable targets for hero links on tenant sites: #booking and #pricing.
     const firstBooking = blocks.findIndex((block) => block.blockType === 'booking')
@@ -56,6 +59,13 @@ export const RenderBlocks: React.FC<{
             return tenant ? null : (
               <PricingBlock key={block.id ?? index} {...block} language={language}
                 anchor={pricingAnchor ?? (index === firstPricing ? 'pricing' : `pricing-${block.id ?? index}`)} leadHref={leadHref} />
+            )
+          }
+
+          if (blockType === 'demos') {
+            return tenant ? null : (
+              <DemosBlock key={block.id ?? index} {...block}
+                anchor={demosAnchor ?? (index === firstDemos ? 'demos' : `demos-${block.id ?? index}`)} />
             )
           }
 

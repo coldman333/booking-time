@@ -239,6 +239,7 @@ export interface Page {
     | ArchiveBlock
     | FormBlock
     | BookingBlock
+    | DemosBlock
     | FAQBlock
     | PricingBlock
     | ServiceCatalogBlock
@@ -993,6 +994,56 @@ export interface BookingBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "DemosBlock".
+ */
+export interface DemosBlock {
+  /**
+   * Optional label above the section heading.
+   */
+  label?: string | null;
+  heading: string;
+  description?: string | null;
+  /**
+   * One card per business category. Drag to reorder.
+   */
+  cards: {
+    title: string;
+    description?: string | null;
+    /**
+     * Screenshot of the demo site, 1280 × 800 works best. Without it the card shows the icon.
+     */
+    image?: (number | null) | Media;
+    icon?:
+      | (
+          | 'garage'
+          | 'tire'
+          | 'barber'
+          | 'beauty'
+          | 'spa'
+          | 'pet'
+          | 'clinic'
+          | 'local'
+          | 'calendar'
+          | 'dashboard'
+          | 'confirmation'
+          | 'email'
+          | 'telegram'
+          | 'phone'
+          | 'calendarSync'
+          | 'rules'
+          | 'zones'
+        )
+      | null;
+    url: string;
+    buttonLabel: string;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'demos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FAQBlock".
  */
 export interface FAQBlock {
@@ -1579,6 +1630,7 @@ export interface PagesSelect<T extends boolean = true> {
         archive?: T | ArchiveBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
         booking?: T | BookingBlockSelect<T>;
+        demos?: T | DemosBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
         pricing?: T | PricingBlockSelect<T>;
         serviceCatalog?: T | ServiceCatalogBlockSelect<T>;
@@ -1725,6 +1777,28 @@ export interface FormBlockSelect<T extends boolean = true> {
 export interface BookingBlockSelect<T extends boolean = true> {
   title?: T;
   richText?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "DemosBlock_select".
+ */
+export interface DemosBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  description?: T;
+  cards?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        icon?: T;
+        url?: T;
+        buttonLabel?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }

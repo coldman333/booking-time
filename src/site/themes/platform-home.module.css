@@ -133,6 +133,7 @@
   color: var(--ink-soft);
   font-size: 0.9375rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .nav a:hover { color: var(--foreground); }
@@ -180,7 +181,7 @@
 }
 
 .home .eyebrow,
-.home :is([data-pricing-label], [data-faq-label], [data-lead-label]),
+.home :is([data-demos-label], [data-pricing-label], [data-faq-label], [data-lead-label]),
 .home [data-block='content'] :global(.container) > div:first-child:not([data-columns]):not([data-content-grid]) > p:first-child,
 .home [data-block='content'] :global(.container) > p:first-child {
   margin: 0 0 1.25rem;
@@ -195,7 +196,7 @@
 
 .eyebrow p::before,
 .eyebrow:not(:has(p))::before,
-.home :is([data-pricing-label], [data-faq-label], [data-lead-label])::before,
+.home :is([data-demos-label], [data-pricing-label], [data-faq-label], [data-lead-label])::before,
 .home [data-block='content'] :global(.container) > div:first-child:not([data-columns]):not([data-content-grid]) > p:first-child::before,
 .home [data-block='content'] :global(.container) > p:first-child::before {
   display: inline-block;
@@ -1125,6 +1126,10 @@
 
 /* Responsive */
 
+@media (max-width: 70rem) {
+  .nav { display: none; }
+}
+
 @media (max-width: 64rem) {
   .heroInner,
   .product :global(.container),
@@ -1132,7 +1137,6 @@
   .home [data-form-layout] { grid-template-columns: minmax(0, 1fr); }
 
   .home [data-faq-items] { grid-column: 1; grid-row: auto; margin-top: 2rem; }
-  .nav { display: none; }
   .home :global(#how) [data-columns] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2.5rem; }
   .home :global(#how) [data-columns]::before { display: none; }
   .home [data-columns]:is([data-columns='four'], [data-columns='three']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

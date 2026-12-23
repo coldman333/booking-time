@@ -9,6 +9,30 @@ import {
 
 import { link } from '@/fields/link'
 
+export const iconField: Field = {
+  name: 'icon',
+  type: 'select',
+  options: [
+    { label: 'Garage', value: 'garage' },
+    { label: 'Tire', value: 'tire' },
+    { label: 'Barbershop', value: 'barber' },
+    { label: 'Beauty', value: 'beauty' },
+    { label: 'Spa', value: 'spa' },
+    { label: 'Pet grooming', value: 'pet' },
+    { label: 'Clinic', value: 'clinic' },
+    { label: 'Local services', value: 'local' },
+    { label: 'Calendar', value: 'calendar' },
+    { label: 'Dashboard', value: 'dashboard' },
+    { label: 'Confirmation', value: 'confirmation' },
+    { label: 'Email', value: 'email' },
+    { label: 'Telegram', value: 'telegram' },
+    { label: 'Phone', value: 'phone' },
+    { label: 'Calendar sync', value: 'calendarSync' },
+    { label: 'Booking rules', value: 'rules' },
+    { label: 'Zones', value: 'zones' },
+  ],
+}
+
 const columnFields: Field[] = [
   {
     name: 'size',
@@ -38,29 +62,7 @@ const columnFields: Field[] = [
     type: 'text',
     admin: { description: 'Optional label above the column heading.' },
   },
-  {
-    name: 'icon',
-    type: 'select',
-    options: [
-      { label: 'Garage', value: 'garage' },
-      { label: 'Tire', value: 'tire' },
-      { label: 'Barbershop', value: 'barber' },
-      { label: 'Beauty', value: 'beauty' },
-      { label: 'Spa', value: 'spa' },
-      { label: 'Pet grooming', value: 'pet' },
-      { label: 'Clinic', value: 'clinic' },
-      { label: 'Local services', value: 'local' },
-      { label: 'Calendar', value: 'calendar' },
-      { label: 'Dashboard', value: 'dashboard' },
-      { label: 'Confirmation', value: 'confirmation' },
-      { label: 'Email', value: 'email' },
-      { label: 'Telegram', value: 'telegram' },
-      { label: 'Phone', value: 'phone' },
-      { label: 'Calendar sync', value: 'calendarSync' },
-      { label: 'Booking rules', value: 'rules' },
-      { label: 'Zones', value: 'zones' },
-    ],
-  },
+  iconField,
   {
     name: 'richText',
     type: 'richText',

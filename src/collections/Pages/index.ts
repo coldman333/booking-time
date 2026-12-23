@@ -13,6 +13,7 @@ import { Content } from '../../blocks/Content/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { FAQ } from '@/blocks/FAQ/config'
+import { Demos } from '@/blocks/Demos/config'
 import { Pricing, legacyPublicOffer } from '@/blocks/Pricing/config'
 import { ServiceCatalog } from '@/blocks/ServiceCatalog/config'
 import { BookingBlock } from '@/blocks/BookingBlock/config'
@@ -121,7 +122,8 @@ async function previewPage(doc: Record<string, unknown>, req: PayloadRequest, lo
   }) : null
 }
 
-const pageBlocks = [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock, FAQ, Pricing, ServiceCatalog]
+const pageBlocks = [CallToAction, Content, MediaBlock, Archive, FormBlock, BookingBlock, Demos, FAQ, Pricing, ServiceCatalog]
+const platformBlocks: string[] = [Demos.slug, Pricing.slug]
 
 const managePages = tenantAccess('tenant-admin')
 
@@ -188,7 +190,7 @@ export const Pages: CollectionConfig<'pages'> = {
               localized: true,
               blocks: pageBlocks,
               filterOptions: ({ data }) => pageBlocks
-                .filter(({ slug }) => slug !== Pricing.slug || !getRelationshipID(data.tenant))
+                .filter(({ slug }) => !platformBlocks.includes(slug) || !getRelationshipID(data.tenant))
                 .map(({ slug }) => slug),
               required: true,
               admin: {

@@ -16,6 +16,7 @@ const display = Unbounded({ subsets: ['latin', 'cyrillic'], weight: ['500', '600
 const text = Manrope({ subsets: ['latin', 'cyrillic'], weight: ['400', '500', '600', '700', '800'], variable: '--font-text' })
 
 const sections = [
+  { id: 'demos', uk: 'Демо', en: 'Demos' },
   { id: 'industries', uk: 'Для кого', en: 'Who it’s for' },
   { id: 'how', uk: 'Як працює', en: 'How it works' },
   { id: 'features', uk: 'Можливості', en: 'Features' },
@@ -161,6 +162,7 @@ export function PlatformHome({ page, language, translated, children }: {
   const uk = language === 'uk'
   const layout = page.layout ?? []
   const firstBlock = layout[0]
+  const firstDemos = layout.find((block) => block.blockType === 'demos')
   const firstPricing = layout.find((block) => block.blockType === 'pricing')
   const heroText = page.hero?.type === 'lowImpact' ? page.hero.richText : null
   const heroCTA = heroText && firstBlock?.blockType === 'cta' && !firstBlock.blockName ? firstBlock : null
@@ -229,6 +231,7 @@ export function PlatformHome({ page, language, translated, children }: {
           }
           return (
             <RenderBlocks key={`${block.blockType}-${block.id ?? index}`} blocks={[block]} language={language}
+              demosAnchor={block.blockType === 'demos' && block !== firstDemos ? `demos-${block.id ?? index}` : undefined}
               pricingAnchor={block.blockType === 'pricing' && block !== firstPricing ? `pricing-${block.id ?? index}` : undefined}
               pricingLeadHref={hasLead ? '#lead' : undefined}
               bookingLead={block.blockType === 'formBlock' && block.blockName === 'lead'} />
