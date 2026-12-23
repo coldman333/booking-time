@@ -1,7 +1,7 @@
 {
   "name": "booking-time",
   "version": "1.0.0",
-  "description": "Website template for Payload",
+  "description": "BookTime: online booking and websites for local service businesses",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.1.2",

@@ -15,9 +15,8 @@ import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 import { demoRequestEmail } from '@/email/demoRequestEmail'
 
-const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
-}
+// Tenant pages use this title too, so it carries no platform name.
+const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => doc?.title ?? ''
 
 const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
   const url = getServerSideURL()

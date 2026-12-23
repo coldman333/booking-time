@@ -24,7 +24,7 @@ type Props = { params: Promise<{ tenant: string; lang: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
   return {
-    title: `${lang === 'en' ? 'Schedule' : 'Розклад'} · Booking Time`,
+    title: `${lang === 'en' ? 'Schedule' : 'Розклад'} · BookTime`,
     robots: { index: false, follow: false },
   }
 }

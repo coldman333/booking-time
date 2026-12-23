@@ -7,7 +7,7 @@ import { WorkspaceSignIn } from '@/booking/workspace/WorkspaceSignIn'
 import { defaultTenantLanguage, isTenantLanguage } from '@/site/sitePaths'
 
 export const metadata: Metadata = {
-  title: 'Booking Time · Team sign-in',
+  title: 'BookTime · Team sign-in',
   robots: { index: false, follow: false },
 }
 

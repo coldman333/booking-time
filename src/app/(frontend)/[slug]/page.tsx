@@ -18,32 +18,6 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { BookingLanding } from '@/site/themes/BookingLanding'
 import { PlatformHome } from '@/site/themes/PlatformHome'
 
-export async function generateStaticParams() {
-  if (!process.env.DATABASE_URL) return []
-  const payload = await getPayload({ config: configPromise })
-  const pages = await payload.find({
-    collection: 'pages',
-    draft: false,
-    limit: 1000,
-    overrideAccess: false,
-    pagination: false,
-    where: platformContent,
-    select: {
-      slug: true,
-    },
-  })
-
-  const params = pages.docs
-    ?.filter((doc) => {
-      return doc.slug !== 'home'
-    })
-    .map(({ slug }) => {
-      return { slug }
-    })
-
-  return params
-}
-
 type Args = {
   params: Promise<{
     slug?: string

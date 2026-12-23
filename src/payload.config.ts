@@ -67,12 +67,25 @@ export default buildConfig({
   },
   admin: {
     components: {
-      // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below.
-      beforeLogin: ['@/components/BeforeLogin'],
-      // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below.
-      // beforeDashboard: ['@/components/BeforeDashboard'],
+      graphics: {
+        Icon: '@/components/Logo/Logo#LogoMark',
+        Logo: '@/components/Logo/Logo#Logo',
+      },
+    },
+    meta: {
+      titleSuffix: '· BookTime',
+      description: 'Панель керування BookTime',
+      defaultOGImageType: 'off',
+      icons: [
+        { rel: 'icon', url: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', url: '/favicon.svg', type: 'image/svg+xml' },
+      ],
+      openGraph: {
+        siteName: 'BookTime',
+        title: 'BookTime',
+        description: 'Панель керування BookTime',
+        images: [{ url: '/booktime-og.png', width: 1200, height: 630 }],
+      },
     },
     dashboard: {
       widgets: [

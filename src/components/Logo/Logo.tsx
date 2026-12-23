@@ -1,29 +1,15 @@
-import clsx from 'clsx'
 import React from 'react'
 
-interface Props {
-  className?: string
-  loading?: 'lazy' | 'eager'
-  priority?: 'auto' | 'high' | 'low'
-}
+// Inline styles, because the admin panel renders the logo without the site's Tailwind classes.
+export const LogoMark = () => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img alt="BookTime" src="/favicon.svg" width={24} height={24} style={{ display: 'block' }} />
+)
 
-export const Logo = (props: Props) => {
-  const { loading: loadingFromProps, priority: priorityFromProps, className } = props
-
-  const loading = loadingFromProps || 'lazy'
-  const priority = priorityFromProps || 'low'
-
-  return (
-    /* eslint-disable @next/next/no-img-element */
-    <img
-      alt="Payload Logo"
-      width={100}
-      height={100}
-      loading={loading}
-      fetchPriority={priority}
-      decoding="async"
-      className={clsx(' w-full h-[100px]')}
-      src="/your-logo.jpg"
-    />
-  )
-}
+export const Logo = () => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1 }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img alt="" src="/favicon.svg" width={34} height={34} />
+    BookTime
+  </span>
+)

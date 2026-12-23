@@ -267,7 +267,7 @@ function Workspace({ language, initialClock, logo, tenant, organizationSelector,
       <aside className={styles.sidebar} id="workspace-sidebar">
         <div className={styles.sidebarTop}>
           <div className={styles.brand}>
-            {logo ?? <><span className={styles.brandIcon}><CalendarCheck2 /></span><span className={styles.brandLabel}>Booking Time</span></>}
+            {logo ?? <><span className={styles.brandIcon}><CalendarCheck2 /></span><span className={styles.brandLabel}>BookTime</span></>}
           </div>
           <Button
             type="button"

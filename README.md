@@ -1,12 +1,6 @@
-# Payload Website Template
+# BookTime
 
-This is the official [Payload Website Template](https://github.com/payloadcms/payload/blob/3.x/templates/website). Use it to power websites, blogs, or portfolios from small to enterprise. This repo includes a fully-working backend, enterprise-grade admin panel, and a beautifully designed, production-ready website.
-
-This template is right for you if you are working on:
-
-- A personal or enterprise-grade website, blog, or portfolio
-- A content publishing platform with a fully featured publication workflow
-- Exploring the capabilities of Payload
+BookTime is a multi-tenant online booking platform for local service businesses: each organization gets a branded website with slot booking, and its team works in a shared calendar. It is built with Payload CMS, Next.js and PostgreSQL, starting from the [Payload Website Template](https://github.com/payloadcms/payload/blob/3.x/templates/website).
 
 Core features:
 

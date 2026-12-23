@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { defaultTenantLanguage, isTenantLanguage } from '@/site/sitePaths'
 
 export const metadata: Metadata = {
-  title: 'Booking Time · Workspace',
+  title: 'BookTime · Workspace',
   robots: { index: false, follow: false },
 }
 

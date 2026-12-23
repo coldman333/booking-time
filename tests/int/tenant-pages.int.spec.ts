@@ -102,9 +102,9 @@ describe('tenant page isolation and publishing', () => {
   })
 
   it('rejects foreign media even in draft writes', async () => {
-    const mediaB = await payload.create({ collection: 'media', data: { tenant: tenantB, alt: 'Tenant B image' }, filePath: path.resolve('public/your-logo.jpg'), req: adminB, overrideAccess: false })
+    const mediaB = await payload.create({ collection: 'media', data: { tenant: tenantB, alt: 'Tenant B image' }, filePath: path.resolve('public/booktime-og.png'), req: adminB, overrideAccess: false })
     await expect(payload.create({ collection: 'pages', data: { tenant: tenantA, slug: 'media-test', title: 'Foreign media', layout: [{ blockType: 'booking' }], hero: { type: 'none' }, brand: { logo: mediaB.id } }, draft: true, req: adminA, overrideAccess: false })).rejects.toThrow()
-    const ownMedia = await payload.create({ collection: 'media', data: { tenant: tenantA, alt: 'Tenant A image' }, filePath: path.resolve('public/your-logo.jpg'), req: adminA, overrideAccess: false })
+    const ownMedia = await payload.create({ collection: 'media', data: { tenant: tenantA, alt: 'Tenant A image' }, filePath: path.resolve('public/booktime-og.png'), req: adminA, overrideAccess: false })
     await expect(payload.create({ collection: 'pages', data: { tenant: tenantA, slug: 'media-test', title: 'Own media', layout: [{ blockType: 'booking' }], hero: { type: 'none' }, brand: { logo: ownMedia.id } }, draft: true, req: adminA, overrideAccess: false })).resolves.toMatchObject({ title: 'Own media' })
     const update = { collection: 'pages' as const, id: pageA, locale: 'en' as const, draft: true, req: adminA, overrideAccess: false }
     await expect(payload.update({ ...update, data: { meta: { image: mediaB.id } } })).rejects.toThrow('Page media must belong to the same organization.')
