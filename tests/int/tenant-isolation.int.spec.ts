@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { createLocalReq, getPayload, type DataFromCollectionSlug, type Payload, type PayloadRequest } from 'payload'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { lockTestDatabase } from '../helpers/lockTestDatabase'
 import { configureTestEnvironment } from '../helpers/testEnvironment'
 import { resourcesEndpoint } from '@/booking/endpoints/resources'
 import { availableSlotsEndpoint } from '@/booking/endpoints/availableSlots'
@@ -515,6 +516,9 @@ describe('tenant isolation', () => {
     const laterB = await makePending(tenantB, resourceB, customerB, '2030-01-04', future)
     const handler = expirePendingBookingsTask.handler
     if (typeof handler !== 'function') throw new Error('Expected an inline expiry handler')
+    // The job covers every tenant, so it would also expire the bookings of the expiry suite.
+    const unlock = await lockTestDatabase(payload, 'expiry-specs')
+    onTestFinished(unlock)
     await handler({ req: await createLocalReq({}, payload) } as Parameters<typeof handler>[0])
     expect((await payload.findByID({ collection: 'bookings', id: dueA.id })).status).toBe('expired')
     expect((await payload.findByID({ collection: 'bookings', id: dueB.id })).status).toBe('pending')
@@ -522,7 +526,7 @@ describe('tenant isolation', () => {
     await payload.update({ collection: 'booking-settings', id: settingsB.id, data: { pendingExpiration: { enabled: true } } })
     await handler({ req: await createLocalReq({}, payload) } as Parameters<typeof handler>[0])
     expect((await payload.findByID({ collection: 'bookings', id: dueB.id })).status).toBe('expired')
-  })
+  }, 60_000)
 
   it('renders only the selected tenant bookings in the dashboard widget', async () => {
     adminA.headers.set('host', '127.0.0.1:3100')

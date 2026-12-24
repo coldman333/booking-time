@@ -3,6 +3,7 @@ import type { CollectionAfterChangeHook, Payload } from 'payload'
 
 import { getRelationshipID, requireTransaction } from '@/access/tenantAccess'
 import type { BookingStatus } from '@/booking/types'
+import { isMissedVisit } from '@/booking/utils/isMissedVisit'
 import {
   claimNotifications, database, finishNotification, retryNotification, type BookingEvent, type BookingSnapshot, type QueuedNotification,
 } from '@/notifications/queue'
@@ -42,7 +43,7 @@ export const queueBookingTelegram: CollectionAfterChangeHook<Booking> = async ({
           'queued'::enum_notifications_status, 0, now(), now(), now()
         FROM telegram_links l
         WHERE l.tenant_id = ${tenantId} AND l.chat_id IS NOT NULL
-          AND ((l.kind = 'staff' AND l.user_id IS DISTINCT FROM ${actor}::integer) OR (l.kind = 'customer' AND l.booking_id = ${doc.id}))
+          AND ((l.kind = 'staff' AND l.user_id IS DISTINCT FROM ${actor}::integer) OR (l.kind = 'customer' AND l.booking_id = ${doc.id} AND ${!isMissedVisit(doc)}))
         ON CONFLICT (key) DO NOTHING
       `)
     })
