@@ -1,0 +1,37 @@
+.site {
+  --background: #fdf6f5;
+  --foreground: #3a1a26;
+  --primary: #9b2c4f;
+  --primary-foreground: #fff;
+  --card: #fffcfb;
+  --card-foreground: var(--foreground);
+  --muted: #f6e3e4;
+  --muted-foreground: #6f4a56;
+  --border: #e8cdd1;
+  --input: var(--border);
+  --ring: #c06a86;
+  --radius: 1rem;
+  --hero-background: #fbeeee;
+  --hero-foreground: #3a1a26;
+  --hero-muted: #4a2a36;
+  --hero-accent: #9b2c4f;
+  --hero-accent-foreground: #fff;
+  --hero-outline: #7d1f3d;
+}
+
+.site :is(h1, h2) {
+  font-family: var(--font-prata), serif;
+  font-weight: 400;
+}
+
+.site [data-hero] h1 { font-weight: 400; }
+
+/* Comfortable tap targets on phones. */
+@media (max-width: 48rem) {
+  .site :is(header, footer) a,
+  .site summary {
+    padding-block: 0.7rem;
+  }
+
+  .site header > div { padding-block: 0.25rem; row-gap: 0; }
+}
