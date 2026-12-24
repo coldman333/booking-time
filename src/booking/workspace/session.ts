@@ -9,7 +9,7 @@ import { getTenantIDs, requireTransaction } from '@/access/tenantAccess'
 import type { User } from '@/payload-types'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
 import { resolvePublicTenant, type PublicTenant } from '@/site/resolvePublicTenant'
-import { workspaceCalendarPath, workspaceLoginPagePath, type TenantLanguage } from '@/site/sitePaths'
+import { workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath, type TenantLanguage } from '@/site/sitePaths'
 import { getServerSideURL } from '@/utilities/getURL'
 
 const sessionAudience = 'booking-workspace'
@@ -49,10 +49,14 @@ export function workspaceCookieName(name: 'session' | 'oauth') {
   return `${workspaceCookieOptions().secure ? '__Host-' : ''}booking-workspace-${name}`
 }
 
-export function workspacePath(language: TenantLanguage, slug?: string) {
+export function workspacePath(language: TenantLanguage, slug?: string, page = workspaceCalendarPath) {
   const query = new URLSearchParams({ lang: language })
   if (slug) query.set('tenant', slug)
-  return `${workspaceCalendarPath}?${query}`
+  return `${page}?${query}`
+}
+
+export function workspacePlatformSettingsPath(language: TenantLanguage, slug?: string) {
+  return workspacePath(language, slug, workspaceSettingsPath)
 }
 
 export function workspaceLoginPath(language: TenantLanguage, slug?: string, failed = false) {
@@ -141,7 +145,7 @@ export async function openTenantWorkspace(headers: Headers, slug: string, token?
   const session = await authenticateWorkspace(headers, token)
   if (!session) return null
   const [tenant] = await workspaceTenants(session.req, slug)
-  return tenant ?? null
+  return tenant ? { tenant, req: session.req } : null
 }
 
 export function passwordSession(token: string) {

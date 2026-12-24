@@ -76,6 +76,7 @@ export interface Config {
     'billing-plans': BillingPlan;
     'billing-prices': BillingPrice;
     'tenant-subscriptions': TenantSubscription;
+    'billing-payments': BillingPayment;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -112,6 +113,7 @@ export interface Config {
     'billing-plans': BillingPlansSelect<false> | BillingPlansSelect<true>;
     'billing-prices': BillingPricesSelect<false> | BillingPricesSelect<true>;
     'tenant-subscriptions': TenantSubscriptionsSelect<false> | TenantSubscriptionsSelect<true>;
+    'billing-payments': BillingPaymentsSelect<false> | BillingPaymentsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -1166,6 +1168,47 @@ export interface Resource {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-payments".
+ */
+export interface BillingPayment {
+  id: number;
+  tenant: number | Tenant;
+  subscription: number | TenantSubscription;
+  price: number | BillingPrice;
+  interval: 'month' | 'year';
+  /**
+   * Minor units of the price currency.
+   */
+  amount: number;
+  currency: string;
+  /**
+   * Hryvnias for one unit of the price currency.
+   */
+  rate?: number | null;
+  rateDate?: string | null;
+  /**
+   * The invoice amount in kopiykas.
+   */
+  hryvniaAmount: number;
+  reference: string;
+  invoiceId?: string | null;
+  pageUrl?: string | null;
+  validUntil?: string | null;
+  status: 'preparing' | 'created' | 'processing' | 'hold' | 'success' | 'failure' | 'reversed' | 'expired';
+  providerModifiedAt?: string | null;
+  /**
+   * When this payment extended the subscription.
+   */
+  appliedAt?: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  needsReview?: boolean | null;
+  reviewReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -2121,6 +2164,34 @@ export interface TenantSubscriptionsSelect<T extends boolean = true> {
   paymentReference?: T;
   discountPercent?: T;
   discountPeriods?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-payments_select".
+ */
+export interface BillingPaymentsSelect<T extends boolean = true> {
+  tenant?: T;
+  subscription?: T;
+  price?: T;
+  interval?: T;
+  amount?: T;
+  currency?: T;
+  rate?: T;
+  rateDate?: T;
+  hryvniaAmount?: T;
+  reference?: T;
+  invoiceId?: T;
+  pageUrl?: T;
+  validUntil?: T;
+  status?: T;
+  providerModifiedAt?: T;
+  appliedAt?: T;
+  periodStart?: T;
+  periodEnd?: T;
+  needsReview?: T;
+  reviewReason?: T;
   updatedAt?: T;
   createdAt?: T;
 }

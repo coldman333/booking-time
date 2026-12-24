@@ -26,6 +26,11 @@ export function getTenantIDs(user: TenantUser | null | undefined, role?: TenantR
   })
 }
 
+/** Billing and other organization settings are closed to staff. */
+export function canManageTenant(user: TenantUser | null | undefined, tenantId: number): boolean {
+  return isSuperAdmin(user) || getTenantIDs(user, 'tenant-admin').includes(tenantId)
+}
+
 export async function findActiveTenant(req: Pick<PayloadRequest, 'payload'>, slug: string) {
   const { docs } = await req.payload.find({
     collection: 'tenants',

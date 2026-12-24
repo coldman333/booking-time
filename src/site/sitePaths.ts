@@ -7,6 +7,8 @@ export const tenantSitemapPath = '/tenant-sitemap.xml'
 export const workspaceRootPath = '/workspace'
 export const workspaceCalendarPath = '/workspace/calendar'
 export const workspaceLoginPagePath = '/workspace/login'
+export const workspaceSettingsPath = '/workspace/settings'
+export const monobankWebhookPath = '/api/billing/monobank'
 export const workspaceHeader = 'x-booking-workspace'
 export const tenantLanguages = ['uk', 'en'] as const
 export type TenantLanguage = (typeof tenantLanguages)[number]
@@ -26,6 +28,10 @@ export function tenantPagePath(language: TenantLanguage, slug: string): string {
 
 export function tenantWorkspacePath(language: TenantLanguage): string {
   return language === defaultTenantLanguage ? workspaceCalendarPath : `/${language}${workspaceCalendarPath}`
+}
+
+export function tenantWorkspaceSettingsPath(language: TenantLanguage): string {
+  return language === defaultTenantLanguage ? workspaceSettingsPath : `/${language}${workspaceSettingsPath}`
 }
 
 export function tenantWorkspaceLoginPath(language: TenantLanguage, failed = false): string {

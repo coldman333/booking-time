@@ -80,7 +80,7 @@ describe('staff workspace tenant isolation', () => {
     const platform = new Headers({ host: '127.0.0.1:3100' })
     const siteA = new Headers({ host: `${a.slug}.booking-test.local` })
     const siteB = new Headers({ host: `${b.slug}.booking-test.local` })
-    expect((await openTenantWorkspace(siteA, a.slug, tokenA))?.id).toBe(a.id)
+    expect((await openTenantWorkspace(siteA, a.slug, tokenA))?.tenant.id).toBe(a.id)
     // The user belongs to both organizations, so only the session binding can refuse these.
     expect(await authenticateWorkspace(siteB, tokenA)).toBeNull()
     expect(await authenticateWorkspace(platform, tokenA)).toBeNull()

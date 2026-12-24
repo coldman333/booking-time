@@ -1,9 +1,8 @@
 'use client'
 
 import {
-  CalendarCheck2, CalendarDays, CalendarRange, ChevronDown, ChevronLeft, ChevronRight,
-  CircleCheck, Clock3, Coffee, Layers, List, PanelLeftClose, PanelLeftOpen, Plus, Settings, Tag,
-  Trash2, UserRound, Users, X,
+  CalendarDays, CalendarRange, ChevronDown, ChevronLeft, ChevronRight,
+  CircleCheck, Clock3, Coffee, Layers, Plus, Tag, Trash2, UserRound, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -20,14 +19,8 @@ import { LiveBookingForm } from './LiveBookingForm'
 import { useLiveCalendar, type CalendarBooking, type CalendarResource, type LiveWorkspace } from './liveCalendar'
 import styles from './calendar.module.css'
 import { workspaceLiveMessages, workspaceMessages, type WorkspaceMessages } from './workspaceMessages'
+import { WorkspaceSidebar } from './WorkspaceSidebar'
 
-const navigation = [
-  { Icon: List },
-  { Icon: Users },
-  { Icon: Layers },
-  { Icon: CalendarDays },
-  { Icon: Settings },
-]
 const resourceTones = ['mint', 'lilac', 'sky', 'sand']
 type Mode = 'day' | 'week'
 type Column = { date: string; resource: string }
@@ -142,7 +135,7 @@ function Details({ booking, reschedule, setStatus, copy, resource, live }: {
 type Tenant = { slug: string; name: string; timeZone: string }
 type CalendarProps = { language: TenantLanguage; initialClock: DemoClock; logo?: ReactNode; teamEntry?: ReactNode }
 type LiveCalendarProps = Pick<CalendarProps, 'language' | 'logo'> & {
-  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock; scheduleHref?: string
+  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock; scheduleHref?: string; settingsHref?: string
 }
 
 export function LiveCalendarWorkspace(props: LiveCalendarProps) {
@@ -153,8 +146,8 @@ export function CalendarWorkspace(props: CalendarProps & { demo: DemoCalendarDat
   return <Workspace {...props} />
 }
 
-function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo, scheduleHref }: CalendarProps & {
-  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData; scheduleHref?: string
+function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo, scheduleHref, settingsHref }: CalendarProps & {
+  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData; scheduleHref?: string; settingsHref?: string
 }) {
   const copy = workspaceMessages[language]
   const [clock, setClock] = useState(initialClock)
@@ -264,50 +257,25 @@ function Workspace({ language, initialClock, logo, tenant, organizationSelector,
 
   return (
     <div className={styles.workspace} data-sidebar-collapsed={sidebarCollapsed}>
-      <aside className={styles.sidebar} id="workspace-sidebar">
-        <div className={styles.sidebarTop}>
-          <div className={styles.brand}>
-            {logo ?? <><span className={styles.brandIcon}><CalendarCheck2 /></span><span className={styles.brandLabel}>BookTime</span></>}
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={styles.sidebarToggle}
-            aria-label={sidebarCollapsed ? copy.expandSidebar : copy.collapseSidebar}
-            title={sidebarCollapsed ? copy.expandSidebar : copy.collapseSidebar}
-            aria-expanded={!sidebarCollapsed}
-            aria-controls="workspace-sidebar"
-            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </Button>
-        </div>
-        {!sidebarCollapsed && (
-          <MiniCalendar
-            key={date.slice(0, 7)}
-            date={date}
-            today={today}
-            select={changeDate}
-            copy={copy}
-            dailyLoad={live?.getDailyLoad(loadResource) ?? getDailyLoad(demoBookings, loadResource, people.length)}
-            partialLoad={Boolean(live)}
-          />
-        )}
-        <nav className={styles.navigation} aria-label={copy.workspace}>
-          <a href={scheduleHref ?? tenantWorkspacePath(language)} aria-current="page" title={sidebarCollapsed ? copy.schedule : undefined}>
-            <CalendarDays /><span className={styles.navLabel}>{copy.schedule}</span>
-          </a>
-          {navigation.map(({ Icon }, index) => {
-            const label = copy.navigation[index]
-            return (
-              <span key={label} aria-disabled="true" title={sidebarCollapsed ? label : undefined}>
-                <Icon /><span className={styles.navLabel}>{label}</span>
-              </span>
-            )
-          })}
-        </nav>
-      </aside>
+      <WorkspaceSidebar
+        copy={copy}
+        current="schedule"
+        logo={logo}
+        scheduleHref={scheduleHref ?? tenantWorkspacePath(language)}
+        settingsHref={settingsHref}
+        collapsed={sidebarCollapsed}
+        setCollapsed={setSidebarCollapsed}
+      >
+        <MiniCalendar
+          key={date.slice(0, 7)}
+          date={date}
+          today={today}
+          select={changeDate}
+          copy={copy}
+          dailyLoad={live?.getDailyLoad(loadResource) ?? getDailyLoad(demoBookings, loadResource, people.length)}
+          partialLoad={Boolean(live)}
+        />
+      </WorkspaceSidebar>
 
       <main className={styles.main}>
         <header className={styles.header}>

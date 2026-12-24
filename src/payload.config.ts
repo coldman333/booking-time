@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { brevoAdapter } from './email/brevoAdapter'
+import { BillingPayments } from '@/billing/BillingPayments'
 import { BillingPlans, BillingPrices } from '@/billing/collections'
 import { TenantSubscriptions } from '@/billing/TenantSubscriptions'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
@@ -139,7 +140,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions],
+  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions, BillingPayments],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins: [

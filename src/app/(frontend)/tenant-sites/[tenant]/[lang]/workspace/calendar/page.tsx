@@ -1,20 +1,20 @@
 import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
-import { getPayload, type Payload } from 'payload'
+import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { CalendarWorkspace, LiveCalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
 import { getCatalogResources, loadCatalog } from '@/booking/catalog'
 import { getDemoClock, type DemoCalendarData } from '@/booking/workspace/demoCalendar'
 import { openTenantWorkspace, workspaceCookieName } from '@/booking/workspace/session'
+import { loadWorkspaceLogo } from '@/booking/workspace/workspaceLogo'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import { WorkspaceSignOut } from '@/booking/workspace/WorkspaceSignIn'
-import { Media } from '@/components/Media'
 import { Button } from '@/components/ui/button'
-import { getRelationshipID } from '@/access/tenantAccess'
-import { resolvePublicTenant, type PublicTenant } from '@/site/resolvePublicTenant'
-import { isTenantLanguage, tenantLanguages, tenantWorkspaceLoginPath, type TenantLanguage } from '@/site/sitePaths'
+import { canManageTenant } from '@/access/tenantAccess'
+import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { isTenantLanguage, tenantWorkspaceLoginPath, tenantWorkspaceSettingsPath } from '@/site/sitePaths'
 
 // These sites show a public calendar with sample visits until the team signs in; other sites ask for sign-in first.
 const sampleCalendarTenants = new Set(['demo-barbershop'])
@@ -27,32 +27,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${lang === 'en' ? 'Schedule' : 'Розклад'} · BookTime`,
     robots: { index: false, follow: false },
   }
-}
-
-async function loadLogo(payload: Payload, requestHeaders: Headers, tenant: PublicTenant, lang: TenantLanguage) {
-  for (const locale of [lang, ...tenantLanguages.filter((language) => language !== lang)]) {
-    const { docs: [home] } = await payload.find({
-      collection: 'pages',
-      req: { headers: new Headers(requestHeaders) },
-      where: {
-        tenant: { equals: tenant.id },
-        slug: { equals: 'home' },
-        _status: { equals: 'published' },
-      },
-      locale,
-      fallbackLocale: false,
-      draft: false,
-      overrideAccess: false,
-      select: { brand: true },
-      limit: 1,
-      depth: 1,
-    })
-    const logo = home?.brand?.logo
-    if (logo && typeof logo === 'object' && logo.url && getRelationshipID(logo.tenant) === tenant.id) {
-      return <Media resource={logo} alt={tenant.name} priority />
-    }
-  }
-  return undefined
 }
 
 export default async function WorkspaceCalendarPage({ params }: Props) {
@@ -68,18 +42,19 @@ export default async function WorkspaceCalendarPage({ params }: Props) {
   const team = await openTenantWorkspace(requestHeaders, tenant.slug, token)
   if (!team && !sampleCalendarTenants.has(tenant.slug)) redirect(tenantWorkspaceLoginPath(lang))
 
-  const logo = await loadLogo(payload, requestHeaders, tenant, lang)
+  const logo = await loadWorkspaceLogo(payload, requestHeaders, tenant, lang)
   if (team) {
-    const timeZone = team.timeZone ?? 'Europe/Kyiv'
+    const timeZone = team.tenant.timeZone ?? 'Europe/Kyiv'
     return (
       <LiveCalendarWorkspace
         language={lang}
-        tenant={{ slug: team.slug, name: team.name, timeZone }}
+        tenant={{ slug: team.tenant.slug, name: team.tenant.name, timeZone }}
         initialClock={getWorkspaceClock(timeZone)}
         logo={logo}
+        settingsHref={canManageTenant(team.req.user, team.tenant.id) ? tenantWorkspaceSettingsPath(lang) : undefined}
         organizationSelector={(
           <div className="flex flex-wrap items-center gap-2">
-            <span>{team.name}</span>
+            <span>{team.tenant.name}</span>
             <WorkspaceSignOut language={lang} />
           </div>
         )}

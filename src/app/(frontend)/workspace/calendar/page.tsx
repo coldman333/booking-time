@@ -2,14 +2,15 @@ import type { Metadata } from 'next'
 import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
+import { canManageTenant } from '@/access/tenantAccess'
 import { LiveCalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
-import { WorkspaceSignOut } from '@/booking/workspace/WorkspaceSignIn'
+import { OrganizationSelector } from '@/booking/workspace/OrganizationSelector'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import {
-  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLoginPath, workspacePath, workspaceTenants, workspaceTenantSlug,
+  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLoginPath, workspacePath, workspacePlatformSettingsPath,
+  workspaceTenants, workspaceTenantSlug,
 } from '@/booking/workspace/session'
-import { Button } from '@/components/ui/button'
-import { defaultTenantLanguage, isTenantLanguage } from '@/site/sitePaths'
+import { defaultTenantLanguage, isTenantLanguage, workspaceCalendarPath } from '@/site/sitePaths'
 
 export const metadata: Metadata = {
   title: 'BookTime · Workspace',
@@ -35,23 +36,7 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
   if (!tenant) notFound()
   if (!requestedTenant) redirect(workspacePath(language, tenant.slug))
 
-  const english = language === 'en'
   const timeZone = tenant.timeZone ?? 'Europe/Kyiv'
-  const selector = (
-    <div className="flex flex-wrap items-end gap-2">
-      <form method="get" action="/workspace/calendar" className="flex items-end gap-2">
-        <input type="hidden" name="lang" value={language} />
-        <label className="grid gap-1 text-sm">
-          {english ? 'Organization' : 'Організація'}
-          <select className="h-9 max-w-64 rounded-md border bg-background px-2" name="tenant" defaultValue={tenant.slug}>
-            {organizations.map(({ id, slug, name }) => <option key={id} value={slug}>{name}</option>)}
-          </select>
-        </label>
-        {organizations.length > 1 && <Button type="submit" size="sm" variant="outline">{english ? 'Switch' : 'Перемкнути'}</Button>}
-      </form>
-      <WorkspaceSignOut language={language} tenant={tenant.slug} />
-    </div>
-  )
 
   return (
     <LiveCalendarWorkspace
@@ -59,8 +44,11 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
       language={language}
       tenant={{ slug: tenant.slug, name: tenant.name, timeZone }}
       initialClock={getWorkspaceClock(timeZone)}
-      organizationSelector={selector}
+      organizationSelector={(
+        <OrganizationSelector language={language} organizations={organizations} current={tenant.slug} action={workspaceCalendarPath} />
+      )}
       scheduleHref={workspacePath(language, tenant.slug)}
+      settingsHref={canManageTenant(session.req.user, tenant.id) ? workspacePlatformSettingsPath(language, tenant.slug) : undefined}
     />
   )
 }

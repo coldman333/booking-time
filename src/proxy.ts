@@ -10,12 +10,12 @@ import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
 import { getWorkspaceSite, workspaceLoginPath, workspaceOrigin } from '@/booking/workspace/session'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
-  tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
-  tenantWorkspaceLoginPath, tenantWorkspacePath, workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
-  workspaceRootPath,
+  monobankWebhookPath, tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
+  tenantWorkspaceLoginPath, tenantWorkspacePath, tenantWorkspaceSettingsPath, workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
+  workspaceRootPath, workspaceSettingsPath,
 } from '@/site/sitePaths'
 
-const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions'])
+const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions', `POST ${monobankWebhookPath}`])
 
 function notFound() {
   return new NextResponse('Not found', { status: 404 })
@@ -57,7 +57,7 @@ async function route(request: NextRequest) {
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
   const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
-  const workspacePage = [workspaceRootPath, workspaceCalendarPath, workspaceLoginPagePath].find((path) =>
+  const workspacePage = [workspaceRootPath, workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath].find((path) =>
     pathname === path || pathname === `/${workspaceLanguage}${path}`,
   )
   if (workspacePage) {
@@ -83,7 +83,8 @@ async function route(request: NextRequest) {
     // The host and path already name the tenant and language; older links repeat them in the query.
     if (workspacePage === workspaceRootPath || searchParams.has('tenant') || searchParams.has('lang')) {
       const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : workspaceLanguage
-      const path = workspacePage === workspaceCalendarPath ? tenantWorkspacePath(language) : tenantWorkspaceLoginPath(language)
+      const path = workspacePage === workspaceCalendarPath ? tenantWorkspacePath(language)
+        : workspacePage === workspaceSettingsPath ? tenantWorkspaceSettingsPath(language) : tenantWorkspaceLoginPath(language)
       return NextResponse.redirect(new URL(path, site.origin))
     }
     requestHeaders.set(tenantRouteHeader, `${site.tenant.slug}/${workspaceLanguage}${workspacePage}`)

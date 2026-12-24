@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 import { redirects } from './redirects'
-import { platformPageLanguageHeader, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath, workspaceCalendarPath, workspaceLoginPagePath } from './src/site/sitePaths'
+import { platformPageLanguageHeader, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath, workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath } from './src/site/sitePaths'
 
 import { getServerSideURL } from './src/utilities/getURL'
 
@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
           has: [{ type: 'header', key: tenantRouteHeader, value: 'sitemap' }],
           destination: tenantSitemapPath,
         },
-        ...[workspaceCalendarPath, workspaceLoginPagePath].map((path) => ({
+        ...[workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath].map((path) => ({
           source: `/:locale(uk|en)?${path}`,
           has: [{
             type: 'header' as const,
