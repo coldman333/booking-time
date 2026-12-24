@@ -252,6 +252,19 @@
 .receiptDetails span { display: block; }
 .receiptDetails span:first-child::first-letter { text-transform: uppercase; }
 .receiptNote { margin-top: 0.3rem; color: var(--quiet); font-size: 0.9rem; }
+.receiptLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+.receiptLink svg { flex: none; width: 1.1rem; height: 1.1rem; }
 
 @media (hover: hover) {
   .arrow:not(:disabled):hover { background: var(--soft-hover); }

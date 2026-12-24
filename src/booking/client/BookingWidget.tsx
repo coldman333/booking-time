@@ -1,6 +1,6 @@
 'use client'
 import { Suspense, useEffect, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Send } from 'lucide-react'
 import { ResourceSelector } from './ResourceSelector'
 import { DatePickerSelector } from './DatePickerSelector'
 import { BookingForm } from './BookingForm'
@@ -64,7 +64,7 @@ export const BookingWidget = ({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [receipt, setReceipt] = useState<{ start: string; end: string; resourceName?: string; serviceName?: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ start: string; end: string; resourceName?: string; serviceName?: string; telegramURL?: string } | null>(null)
 
   useEffect(() => {
     if (resourceId) loadSlots(resourceId, pickedDate ?? today, !pickedDate)
@@ -123,12 +123,13 @@ export const BookingWidget = ({
         }
         return
       }
-      const data = await res.json().catch(() => null) as { booking?: { serviceSnapshot?: { name?: string } } } | null
+      const data = await res.json().catch(() => null) as { booking?: { serviceSnapshot?: { name?: string } }; telegramURL?: string } | null
       setReceipt({
         start: selected.start,
         end: selected.end,
         resourceName: resources.find(({ id }) => String(id) === resourceId)?.name,
         serviceName: data?.booking?.serviceSnapshot?.name ?? (serviceId ? undefined : serviceName),
+        telegramURL: data?.telegramURL,
       })
       setSelected(null)
       if (demoSlug) trackEvent('demo_booking_submitted', { tenant: demoSlug })
@@ -265,6 +266,11 @@ export const BookingWidget = ({
               ))}
             </p>
             <p className={styles.receiptNote}>{messages.receivedNote}</p>
+            {receipt.telegramURL && (
+              <a className={styles.receiptLink} href={receipt.telegramURL} target="_blank" rel="noopener noreferrer">
+                <Send aria-hidden="true" />{messages.telegram}
+              </a>
+            )}
           </div>
         </div>
       )}

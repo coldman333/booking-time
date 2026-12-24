@@ -77,6 +77,12 @@ export interface Config {
     'billing-prices': BillingPrice;
     'tenant-subscriptions': TenantSubscription;
     'billing-payments': BillingPayment;
+    'telegram-chats': TelegramChat;
+    'telegram-links': TelegramLink;
+    'telegram-broadcasts': TelegramBroadcast;
+    'telegram-updates': TelegramUpdate;
+    'telegram-support-messages': TelegramSupportMessage;
+    notifications: Notification;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -114,6 +120,12 @@ export interface Config {
     'billing-prices': BillingPricesSelect<false> | BillingPricesSelect<true>;
     'tenant-subscriptions': TenantSubscriptionsSelect<false> | TenantSubscriptionsSelect<true>;
     'billing-payments': BillingPaymentsSelect<false> | BillingPaymentsSelect<true>;
+    'telegram-chats': TelegramChatsSelect<false> | TelegramChatsSelect<true>;
+    'telegram-links': TelegramLinksSelect<false> | TelegramLinksSelect<true>;
+    'telegram-broadcasts': TelegramBroadcastsSelect<false> | TelegramBroadcastsSelect<true>;
+    'telegram-updates': TelegramUpdatesSelect<false> | TelegramUpdatesSelect<true>;
+    'telegram-support-messages': TelegramSupportMessagesSelect<false> | TelegramSupportMessagesSelect<true>;
+    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -1209,6 +1221,189 @@ export interface BillingPayment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-chats".
+ */
+export interface TelegramChat {
+  id: number;
+  telegramId: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+  languageCode?: string | null;
+  /**
+   * The start parameter of the link that opened the bot.
+   */
+  source?: string | null;
+  /**
+   * Came to BookTime itself, not only for a visit to a salon.
+   */
+  lead?: boolean | null;
+  /**
+   * BookTime news.
+   */
+  subscribed?: boolean | null;
+  bookingNotifications?: boolean | null;
+  soloRequestedAt?: string | null;
+  lastMessageAt?: string | null;
+  blockedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-links".
+ */
+export interface TelegramLink {
+  id: number;
+  kind: 'staff' | 'customer';
+  tenant: number | Tenant;
+  chat?: (number | null) | TelegramChat;
+  user?: (number | null) | User;
+  booking?: (number | null) | Booking;
+  language: 'uk' | 'en';
+  tokenHash?: string | null;
+  tokenExpiresAt?: string | null;
+  linkedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bookings".
+ */
+export interface Booking {
+  id: number;
+  tenant: number | Tenant;
+  resource: number | Resource;
+  customer: number | Customer;
+  startTime: string;
+  endTime: string;
+  serviceSnapshot?: {
+    serviceId?: number | null;
+    name?: string | null;
+    price?: number | null;
+    currency?: string | null;
+    durationMinutes?: number | null;
+    bufferMinutes?: number | null;
+  };
+  occupiedUntil?: string | null;
+  status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'expired';
+  /**
+   * Server-set. Do not trust client input.
+   */
+  createdBy: 'customer' | 'admin';
+  /**
+   * The language the booking was made in. Reminders use it.
+   */
+  language?: ('uk' | 'en') | null;
+  /**
+   * Auto-set for customer-created pending bookings
+   */
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: number;
+  tenant: number | Tenant;
+  email: string;
+  name?: string | null;
+  phone?: string | null;
+  /**
+   * Visible to admins only
+   */
+  adminNotes?: string | null;
+  accessTokens?:
+    | {
+        tokenHash: string;
+        createdAt: string;
+        expiresAt: string;
+        lastUsedAt?: string | null;
+        userAgent?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-broadcasts".
+ */
+export interface TelegramBroadcast {
+  id: number;
+  status: 'draft' | 'sending' | 'done' | 'cancelled';
+  groupId: string;
+  messageId: number;
+  requestedBy?: string | null;
+  recipients?: number | null;
+  sent?: number | null;
+  failed?: number | null;
+  finishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-updates".
+ */
+export interface TelegramUpdate {
+  id: number;
+  updateId: string;
+  done: boolean;
+  attempts: number;
+  claimedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-support-messages".
+ */
+export interface TelegramSupportMessage {
+  id: number;
+  groupId: string;
+  messageId: number;
+  chat: number | TelegramChat;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications".
+ */
+export interface Notification {
+  id: number;
+  key: string;
+  channel: 'telegram' | 'email';
+  kind: 'booking' | 'reminder' | 'broadcast';
+  booking?: (number | null) | Booking;
+  chat?: (number | null) | TelegramChat;
+  link?: (number | null) | TelegramLink;
+  broadcast?: (number | null) | TelegramBroadcast;
+  data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'queued' | 'sending' | 'sent' | 'failed' | 'skipped';
+  attempts: number;
+  nextAttemptAt: string;
+  claimedAt?: string | null;
+  error?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1328,65 +1523,6 @@ export interface Schedule {
            */
           endTime: string;
         };
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bookings".
- */
-export interface Booking {
-  id: number;
-  tenant: number | Tenant;
-  resource: number | Resource;
-  customer: number | Customer;
-  startTime: string;
-  endTime: string;
-  serviceSnapshot?: {
-    serviceId?: number | null;
-    name?: string | null;
-    price?: number | null;
-    currency?: string | null;
-    durationMinutes?: number | null;
-    bufferMinutes?: number | null;
-  };
-  occupiedUntil?: string | null;
-  status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'expired';
-  /**
-   * Server-set. Do not trust client input.
-   */
-  createdBy: 'customer' | 'admin';
-  /**
-   * Auto-set for customer-created pending bookings
-   */
-  expiresAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "customers".
- */
-export interface Customer {
-  id: number;
-  tenant: number | Tenant;
-  email: string;
-  name?: string | null;
-  phone?: string | null;
-  /**
-   * Visible to admins only
-   */
-  adminNotes?: string | null;
-  accessTokens?:
-    | {
-        tokenHash: string;
-        createdAt: string;
-        expiresAt: string;
-        lastUsedAt?: string | null;
-        userAgent?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2197,6 +2333,103 @@ export interface BillingPaymentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-chats_select".
+ */
+export interface TelegramChatsSelect<T extends boolean = true> {
+  telegramId?: T;
+  firstName?: T;
+  lastName?: T;
+  username?: T;
+  languageCode?: T;
+  source?: T;
+  lead?: T;
+  subscribed?: T;
+  bookingNotifications?: T;
+  soloRequestedAt?: T;
+  lastMessageAt?: T;
+  blockedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-links_select".
+ */
+export interface TelegramLinksSelect<T extends boolean = true> {
+  kind?: T;
+  tenant?: T;
+  chat?: T;
+  user?: T;
+  booking?: T;
+  language?: T;
+  tokenHash?: T;
+  tokenExpiresAt?: T;
+  linkedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-broadcasts_select".
+ */
+export interface TelegramBroadcastsSelect<T extends boolean = true> {
+  status?: T;
+  groupId?: T;
+  messageId?: T;
+  requestedBy?: T;
+  recipients?: T;
+  sent?: T;
+  failed?: T;
+  finishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-updates_select".
+ */
+export interface TelegramUpdatesSelect<T extends boolean = true> {
+  updateId?: T;
+  done?: T;
+  attempts?: T;
+  claimedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-support-messages_select".
+ */
+export interface TelegramSupportMessagesSelect<T extends boolean = true> {
+  groupId?: T;
+  messageId?: T;
+  chat?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  key?: T;
+  channel?: T;
+  kind?: T;
+  booking?: T;
+  chat?: T;
+  link?: T;
+  broadcast?: T;
+  data?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  claimedAt?: T;
+  error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
@@ -2475,6 +2708,7 @@ export interface BookingsSelect<T extends boolean = true> {
   occupiedUntil?: T;
   status?: T;
   createdBy?: T;
+  language?: T;
   expiresAt?: T;
   updatedAt?: T;
   createdAt?: T;

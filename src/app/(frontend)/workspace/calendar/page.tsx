@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { canManageTenant } from '@/access/tenantAccess'
 import { LiveCalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
+import { TelegramConnect } from '@/booking/workspace/TelegramConnect'
 import { OrganizationSelector } from '@/booking/workspace/OrganizationSelector'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import {
@@ -11,6 +12,7 @@ import {
   workspaceTenants, workspaceTenantSlug,
 } from '@/booking/workspace/session'
 import { defaultTenantLanguage, isTenantLanguage, workspaceCalendarPath } from '@/site/sitePaths'
+import { telegramStartURL } from '@/telegram/config'
 
 export const metadata: Metadata = {
   title: 'BookTime · Workspace',
@@ -45,7 +47,9 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
       tenant={{ slug: tenant.slug, name: tenant.name, timeZone }}
       initialClock={getWorkspaceClock(timeZone)}
       organizationSelector={(
-        <OrganizationSelector language={language} organizations={organizations} current={tenant.slug} action={workspaceCalendarPath} />
+        <OrganizationSelector language={language} organizations={organizations} current={tenant.slug} action={workspaceCalendarPath}>
+          {telegramStartURL('') && <TelegramConnect language={language} tenant={tenant.slug} />}
+        </OrganizationSelector>
       )}
       scheduleHref={workspacePath(language, tenant.slug)}
       settingsHref={canManageTenant(session.req.user, tenant.id) ? workspacePlatformSettingsPath(language, tenant.slug) : undefined}

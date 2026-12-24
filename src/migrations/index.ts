@@ -13,6 +13,7 @@ import * as migration_20261216_113421_shared_billing_catalog from './20261216_11
 import * as migration_20261217_110631_media_r2 from './20261217_110631_media_r2';
 import * as migration_20261223_104712_platform_demos_block from './20261223_104712_platform_demos_block';
 import * as migration_20261224_085624_billing_payments from './20261224_085624_billing_payments';
+import * as migration_20261224_090645_telegram_bot_reminders from './20261224_090645_telegram_bot_reminders';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261224_085624_billing_payments.up,
     down: migration_20261224_085624_billing_payments.down,
-    name: '20261224_085624_billing_payments'
+    name: '20261224_085624_billing_payments',
+  },
+  {
+    up: migration_20261224_090645_telegram_bot_reminders.up,
+    down: migration_20261224_090645_telegram_bot_reminders.down,
+    name: '20261224_090645_telegram_bot_reminders'
   },
 ];

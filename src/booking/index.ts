@@ -17,6 +17,7 @@ import { myBookingsEndpoint } from './endpoints/myBookings'
 import { logoutEndpoint } from './endpoints/logout'
 import { afterBookingStatusChange } from './hooks/afterBookingStatusChange'
 import { expirePendingBookingsTask } from './jobs/expirePendingBookings'
+import { queueBookingTelegram } from '@/telegram/outbox'
 
 export const publicBookingEndpoints = [
   resourcesEndpoint,
@@ -60,6 +61,7 @@ const buildPlugin =
           ...Bookings.hooks,
           afterChange: [
             ...(Bookings.hooks?.afterChange ?? []),
+            queueBookingTelegram,
             afterBookingStatusChange,
           ],
         },

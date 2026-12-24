@@ -10,11 +10,13 @@ import { getDemoClock, type DemoCalendarData } from '@/booking/workspace/demoCal
 import { openTenantWorkspace, workspaceCookieName } from '@/booking/workspace/session'
 import { loadWorkspaceLogo } from '@/booking/workspace/workspaceLogo'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
+import { TelegramConnect } from '@/booking/workspace/TelegramConnect'
 import { WorkspaceSignOut } from '@/booking/workspace/WorkspaceSignIn'
 import { Button } from '@/components/ui/button'
 import { canManageTenant } from '@/access/tenantAccess'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import { isTenantLanguage, tenantWorkspaceLoginPath, tenantWorkspaceSettingsPath } from '@/site/sitePaths'
+import { telegramStartURL } from '@/telegram/config'
 
 // These sites show a public calendar with sample visits until the team signs in; other sites ask for sign-in first.
 const sampleCalendarTenants = new Set(['demo-barbershop'])
@@ -55,6 +57,7 @@ export default async function WorkspaceCalendarPage({ params }: Props) {
         organizationSelector={(
           <div className="flex flex-wrap items-center gap-2">
             <span>{team.tenant.name}</span>
+            {telegramStartURL('') && <TelegramConnect language={lang} tenant={team.tenant.slug} />}
             <WorkspaceSignOut language={lang} />
           </div>
         )}

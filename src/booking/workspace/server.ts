@@ -9,6 +9,7 @@ import { bookingFailure, createBooking } from '../endpoints/createBooking'
 import { withBookingTenantTransaction } from '../requestTenant'
 import { civilClock, parseCivilDate } from '../utils/civilTime'
 import { getCivilWorkingWindows } from '../utils/generateAvailableSlots'
+import { disconnectStaffTelegram, staffTelegramStatus, staffTelegramURL } from '@/telegram/links'
 
 const activeStatuses = ['pending', 'confirmed']
 const customerFields = { name: true, email: true, phone: true } as const
@@ -264,6 +265,8 @@ export async function handleWorkspaceRequest(
           const slots = await slotsFor(req, tenant, language, { resourceId, selection, serviceId, moving })
           return reply({ slots })
         }
+        case 'telegram':
+          return reply(await staffTelegramStatus(req.payload, tenant.id, Number(req.user.id)))
         default:
           return reply({ error: 'invalid action' }, 400)
       }
@@ -274,6 +277,11 @@ export async function handleWorkspaceRequest(
     switch (body.action) {
       case 'search':
         return await searchCustomers(req, tenant, body.query)
+      case 'telegram-connect':
+        return reply({ url: await staffTelegramURL(req.payload, tenant.id, Number(req.user.id), language) })
+      case 'telegram-disconnect':
+        await disconnectStaffTelegram(req.payload, tenant.id, Number(req.user.id))
+        return reply(await staffTelegramStatus(req.payload, tenant.id, Number(req.user.id)))
       case 'move':
       case 'status':
         return await updateBooking(req, tenant, language, body)

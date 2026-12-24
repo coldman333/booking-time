@@ -6,6 +6,7 @@ import { getBookingTenant, withBookingTenantTransaction } from '../requestTenant
 import { calculateExpiresAt } from '../utils/calculateExpiresAt'
 import { defaultPendingExpiration } from '../utils/defaults'
 import { resolveBookingAvailability } from '../availability'
+import { customerTelegramURL } from '@/telegram/links'
 
 export const createBookingEndpoint: Endpoint = {
   path: '/booking',
@@ -53,14 +54,17 @@ export const createBookingEndpoint: Endpoint = {
       return Response.json({ error: 'invalid startTime' }, { status: 400 })
     }
 
+    const language = body.language === 'en' ? 'en' : 'uk'
     try {
       const { booking } = await createBooking(req, {
         ...tenant, resourceId, serviceId, catalogID, startTime, email, endTime: body.endTime,
         name: typeof body.customer?.name === 'string' ? body.customer.name : undefined,
         phone: phone || undefined,
-        language: body.language === 'en' ? 'en' : 'uk',
+        language,
       })
-      return Response.json({ booking }, { status: 201 })
+      const telegramURL = tenant.staff ? undefined
+        : await customerTelegramURL(req.payload, tenant.tenantId, booking.id, language)
+      return Response.json({ booking, telegramURL }, { status: 201 })
     } catch (err) {
       const failure = bookingFailure(req, err)
       return Response.json({ error: failure.error }, { status: failure.status })
@@ -164,6 +168,8 @@ export async function createBooking(req: PayloadRequest, {
         endTime: end.toISOString(),
         status: staff ? 'confirmed' : 'pending',
         createdBy: staff ? 'admin' : 'customer',
+        // The workspace language belongs to the team, not to the customer.
+        language: staff ? 'uk' : language,
         expiresAt: expiresAt?.toISOString() ?? null,
       },
     })

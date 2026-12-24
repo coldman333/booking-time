@@ -1,11 +1,14 @@
+import type { ReactNode } from 'react'
+
 import { Button } from '@/components/ui/button'
 import type { Tenant } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 import { WorkspaceSignOut } from './WorkspaceSignIn'
 
-export function OrganizationSelector({ language, organizations, current, action }: {
+export function OrganizationSelector({ language, organizations, current, action, children }: {
   language: TenantLanguage; organizations: Pick<Tenant, 'id' | 'slug' | 'name'>[]; current: string; action: string
+  children?: ReactNode
 }) {
   const english = language === 'en'
   return (
@@ -20,6 +23,7 @@ export function OrganizationSelector({ language, organizations, current, action 
         </label>
         {organizations.length > 1 && <Button type="submit" size="sm" variant="outline">{english ? 'Switch' : 'Перемкнути'}</Button>}
       </form>
+      {children}
       <WorkspaceSignOut language={language} tenant={current} />
     </div>
   )

@@ -94,6 +94,12 @@ export const Bookings: CollectionConfig = {
       admin: { readOnly: true, description: 'Server-set. Do not trust client input.' },
     },
     {
+      name: 'language',
+      type: 'select',
+      options: [{ label: 'Українська', value: 'uk' }, { label: 'English', value: 'en' }],
+      admin: { readOnly: true, description: 'The language the booking was made in. Reminders use it.' },
+    },
+    {
       name: 'expiresAt',
       type: 'date',
       admin: { description: 'Auto-set for customer-created pending bookings' },

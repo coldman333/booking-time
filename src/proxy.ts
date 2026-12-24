@@ -15,7 +15,7 @@ import {
   workspaceRootPath, workspaceSettingsPath,
 } from '@/site/sitePaths'
 
-const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions', `POST ${monobankWebhookPath}`])
+const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions', 'POST /api/telegram/webhook', `POST ${monobankWebhookPath}`])
 
 function notFound() {
   return new NextResponse('Not found', { status: 404 })

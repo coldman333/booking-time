@@ -23,6 +23,8 @@ import { plugins } from './plugins'
 import { bookingPlugin } from './booking'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+import { Notifications } from './notifications/collection'
+import { telegramCollections } from './telegram/collections'
 
 const tenantCollections = [
   'resources',
@@ -140,7 +142,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions, BillingPayments],
+  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions, BillingPayments, ...telegramCollections, Notifications],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins: [
