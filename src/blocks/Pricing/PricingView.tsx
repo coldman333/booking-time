@@ -1,13 +1,15 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { currencyScale } from '@/booking/money'
+import { formatMoney, type HryvniaRate } from '@/billing/money'
 import type { PricingBlock as PricingBlockData } from '@/payload-types'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 export type DisplayPrice = {
   amount: number
   currency: string
+  /** The published price before conversion to hryvnias, in minor units. */
+  baseAmount?: number
   introPeriods?: number | null
   renewalAmount?: number
 }
@@ -37,6 +39,10 @@ const copy = {
     intro: (count: number) => `Пільгових платіжних періодів: ${count}`,
     afterIntro: 'Далі',
     recommended: 'Рекомендовано',
+    orderInTelegram: 'Замовити в Telegram',
+    footnote: (currency: string, plans: string, annual: boolean, date: string, rate: string) =>
+      `Ціни прив’язані до ${currency === 'EUR' ? 'євро' : 'долара США'}: ${plans} ${annual ? 'за рік' : 'на місяць'}. ` +
+      `Сума в гривнях — за курсом продажу monobank на ${date}: ${rate}. Курс оновлюємо щодня.`,
     standardZones: 'бокси, столи, спеціалісти, кімнати — на ваш вибір',
     premiumZones: 'мультистанції чи мультимайстри',
     featureTitles: [
@@ -71,6 +77,10 @@ const copy = {
     intro: (count: number, annual: boolean) => `First ${count} ${annual ? 'annual' : 'monthly'} ${count === 1 ? 'payment' : 'payments'}`,
     afterIntro: 'Then',
     recommended: 'Recommended',
+    orderInTelegram: 'Order in Telegram',
+    footnote: (currency: string, plans: string, annual: boolean, date: string, rate: string) =>
+      `Prices are tied to the ${currency === 'EUR' ? 'euro' : 'US dollar'}: ${plans} per ${annual ? 'year' : 'month'}. ` +
+      `Hryvnia amounts use the monobank selling rate of ${date}: ${rate}. We update the rate daily.`,
     standardZones: 'boxes, tables, specialists, rooms — your call',
     premiumZones: 'multi-station or multi-master setups',
     featureTitles: [
@@ -109,19 +119,29 @@ function BookingZones({ max, premium, language }: { max: number; premium: boolea
 }
 
 export function PricingView({
-  heading, description, cards, showAnnual, showSavings, language, anchor, leadHref,
+  heading, description, cards, showAnnual, showSavings, language, anchor, leadHref, rate, telegram,
 }: Pick<PricingBlockData, 'heading' | 'description' | 'showAnnual' | 'showSavings'> & {
   cards: Card[]
   language: TenantLanguage
   anchor: string
   leadHref: string
+  rate?: HryvniaRate | null
+  telegram?: string | null
 }) {
   const [annual, setAnnual] = useState(false)
   const radioName = useId()
   const labels = copy[language]
-  const locale = language === 'uk' ? 'uk-UA' : 'en-US'
   const hasAnnual = showAnnual !== false && cards.some((card) => card.annual)
   const isAnnual = hasAnnual && (annual || cards.every((card) => !card.monthly))
+  const basePlans = rate ? cards.flatMap(({ name, title, monthly, annual: yearly }) => {
+    const base = (isAnnual ? yearly : monthly)?.baseAmount
+    return base == null ? [] : [`${title || name} — ${formatMoney(base, rate.currency, language)}`]
+  }) : []
+  const footnote = rate && basePlans.length ? labels.footnote(
+    rate.currency, basePlans.join(', '), isAnnual,
+    new Intl.DateTimeFormat(language === 'uk' ? 'uk-UA' : 'en-GB', { timeZone: 'Europe/Kyiv', dateStyle: language === 'uk' ? 'short' : 'medium' }).format(new Date(rate.date)),
+    `${new Intl.NumberFormat(language === 'uk' ? 'uk-UA' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate.rate)} ₴ ${language === 'uk' ? 'за' : 'per'} ${rate.currency === 'EUR' ? '€1' : '$1'}`,
+  ) : null
   const hasFixedHeading = heading.endsWith(` ${labels.fixed}`)
 
   return (
@@ -151,11 +171,8 @@ export function PricingView({
           const price = yearlySelected ? yearly : monthly
           if (!price) return null
           const premium = code === 'premium'
-          const formatPrice = (amount: number) => {
-            const value = amount / currencyScale(price.currency)
-            if (price.currency === 'USD') return `$${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}`
-            return new Intl.NumberFormat(locale, { style: 'currency', currency: price.currency, minimumFractionDigits: 0 }).format(value)
-          }
+          const formatPrice = (amount: number) => formatMoney(amount, price.currency, language)
+          const telegramOrder = code === 'solo' && telegram
           const firstYear = price.introPeriods === (yearlySelected ? 1 : 12)
           const savings = yearlySelected && monthly?.currency === price.currency &&
             (!monthly.introPeriods || monthly.introPeriods >= 12) ? monthly.amount * 12 - price.amount : 0
@@ -196,13 +213,16 @@ export function PricingView({
                 })}
               </ul>
               {description && <p className="text-muted-foreground" data-plan-note>{description}</p>}
-              <a href={leadHref} className="mt-auto rounded-md bg-primary px-4 py-2 text-primary-foreground" data-plan-cta>
-                {buttonLabel} <span aria-hidden="true">→</span>
+              <a href={telegramOrder ? `${telegram}?start=solo` : leadHref}
+                {...(telegramOrder ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className="mt-auto rounded-md bg-primary px-4 py-2 text-primary-foreground" data-plan-cta>
+                {telegramOrder ? labels.orderInTelegram : buttonLabel} <span aria-hidden="true">→</span>
               </a>
             </article>
           )
         })}
       </div>
+      {footnote && <p className="mt-6 text-sm text-muted-foreground" data-pricing-footnote>{footnote}</p>}
     </section>
   )
 }

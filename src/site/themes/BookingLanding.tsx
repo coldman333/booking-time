@@ -120,7 +120,7 @@ export function BookingLanding({ page, language, translated, children }: {
       {children}
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <a className={styles.wordmark} href="/">BookTime<span>.</span></a>
+          <a className={styles.wordmark} href={uk ? '/' : '/en'}>BookTime<span>.</span></a>
           {links.length > 0 && (
             <nav className={styles.nav} aria-label={uk ? 'Головна навігація' : 'Main navigation'}>
               {links.map(({ id, ...label }) => <a key={id} href={`#${id}`}>{label[language]}</a>)}
@@ -169,7 +169,7 @@ export function BookingLanding({ page, language, translated, children }: {
         })}
       </main>
       <footer className={styles.footer}>
-        <a className={styles.wordmark} href="/">BookTime<span>.</span></a>
+        <a className={styles.wordmark} href={uk ? '/' : '/en'}>BookTime<span>.</span></a>
         <nav aria-label={uk ? 'Посилання внизу сторінки' : 'Footer navigation'}>
           <a href={uk ? '/' : '/en'}>{uk ? 'Головна BookTime' : 'BookTime home'}</a>
           {hasLead && <a href="#lead">{uk ? 'Контакти' : 'Contact'}</a>}

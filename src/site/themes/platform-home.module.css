@@ -607,7 +607,7 @@
 
 .home :global(#stats) article h3 {
   color: var(--lime);
-  font: 600 clamp(1.9rem, 3vw, 2.75rem) var(--display);
+  font: 600 clamp(1.4rem, 2.4vw, 2.15rem) var(--display);
   letter-spacing: -0.02em;
 }
 
@@ -878,7 +878,8 @@
 .home [data-plan-name] { font: 600 1.6rem var(--display); }
 
 .home [data-plan-amount] {
-  font: 700 clamp(3rem, 6vw, 4.5rem) var(--display);
+  display: block;
+  font: 700 clamp(2.6rem, 4.2vw, 3.5rem) var(--display);
   letter-spacing: -0.04em;
 }
 
@@ -1090,6 +1091,19 @@
 .home [data-form-fields] button[type='submit'] { width: 100%; margin-top: 1.1rem; }
 .home [data-lead-note] { margin-top: 0.9rem; color: var(--muted-foreground); font-size: 0.8rem; text-align: center; }
 
+.home [data-pricing-footnote] { max-width: 60rem; line-height: 1.6; }
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1rem;
+  padding-bottom: var(--section-space);
+  color: var(--ink-soft);
+}
+
+.contacts a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+
 /* Footer */
 
 .footer {
@@ -1118,6 +1132,17 @@
 }
 
 .footerInner nav a:hover { color: #fff; }
+
+.footerContacts {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-style: normal;
+}
+
+.footerContacts strong { color: #fff; }
+.footerContacts a:hover { color: #fff; }
 
 .copyright {
   margin-top: 2.75rem;
@@ -1153,7 +1178,14 @@
   .notice,
   .today,
   .kpi { display: none; }
-  .headerButton { display: none; }
+  .headerInner { gap: 0.5rem; }
+  .wordmark { gap: 0.45rem; font-size: 1.05rem; }
+  .mark { width: 1.75rem; }
+  .headerActions { gap: 0.5rem; }
+  /* The current language needs no link here, which leaves room for the button. */
+  .languages a[aria-current] { display: none; }
+  .languages a { padding-inline: 0.45rem; }
+  .headerButton { white-space: nowrap; }
   .cell { font-size: 0.65rem; text-overflow: ellipsis; white-space: nowrap; }
   .home [data-columns]:is([data-columns='four'], [data-columns='three']),
   .home :global(#how) [data-columns],
@@ -1163,4 +1195,8 @@
   .home [data-content-grid] > [data-column-size] { grid-column: 1 / -1; }
   .calendar { grid-template-columns: 2.5rem repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
   .cell small { display: none; }
+}
+
+@media (max-width: 22rem) {
+  .mark { display: none; }
 }

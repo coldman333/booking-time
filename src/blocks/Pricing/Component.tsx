@@ -2,7 +2,10 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 import { getRelationshipID } from '@/access/tenantAccess'
+import { getHryvniaRate } from '@/billing/hryvniaRate'
+import { isRateCurrency, toHryvnia } from '@/billing/money'
 import type { BillingPrice, PricingBlock as PricingBlockData } from '@/payload-types'
+import { getSupportTelegram } from '@/site/contacts'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 import { PricingView, type DisplayPrice } from './PricingView'
@@ -34,6 +37,10 @@ export async function PricingBlock({
   const pricesByID = new Map(prices.map((price) => [price.id, price]))
   const renewalsByID = new Map(renewalPrices.map((price) => [price.id, price.amount]))
   const plansByID = new Map(plans.map((plan) => [plan.id, plan]))
+  const currencies = new Set(prices.map(({ currency }) => currency))
+  const [currency] = currencies
+  // One footnote explains one rate, so a mixed price list stays in its own currencies.
+  const rate = currencies.size === 1 && isRateCurrency(currency) ? await getHryvniaRate(currency) : null
 
   function displayPrice(
     value: BillingPrice | number | null | undefined,
@@ -42,9 +49,13 @@ export async function PricingBlock({
   ): DisplayPrice | undefined {
     const price = pricesByID.get(getRelationshipID(value) ?? 0)
     if (!price || getRelationshipID(price.plan) !== plan || price.interval !== interval) return
+    const renewalAmount = renewalsByID.get(getRelationshipID(price.renewalPrice) ?? 0)
     return {
-      amount: price.amount, currency: price.currency, introPeriods: price.introPeriods,
-      renewalAmount: renewalsByID.get(getRelationshipID(price.renewalPrice) ?? 0),
+      amount: rate ? toHryvnia(price.amount, rate) : price.amount,
+      currency: rate ? 'UAH' : price.currency,
+      baseAmount: price.amount,
+      introPeriods: price.introPeriods,
+      renewalAmount: rate && renewalAmount != null ? toHryvnia(renewalAmount, rate) : renewalAmount,
     }
   }
 
@@ -57,6 +68,7 @@ export async function PricingBlock({
     return [{ ...card, code: plan.code, name: plan.name, maxResources: plan.maxResources, monthly, annual }]
   })
   return visibleCards.length
-    ? <PricingView {...block} cards={visibleCards} language={language} anchor={anchor} leadHref={leadHref} />
+    ? <PricingView {...block} cards={visibleCards} language={language} anchor={anchor} leadHref={leadHref}
+        rate={rate} telegram={getSupportTelegram()} />
     : null
 }

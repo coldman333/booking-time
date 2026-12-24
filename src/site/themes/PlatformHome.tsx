@@ -7,7 +7,9 @@ import { ContentIcon } from '@/blocks/Content/ContentIcon'
 import { CMSLink } from '@/components/Link'
 import RichText from '@/components/RichText'
 import { RenderHero } from '@/heros/RenderHero'
+import { getStartingPrice } from '@/billing/startingPrice'
 import type { ContentBlock, Page } from '@/payload-types'
+import { getSupportTelegram, supportEmail } from '@/site/contacts'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 import styles from './platform-home.module.css'
@@ -145,15 +147,36 @@ function ProductSection({ block, language }: { block: ContentBlock; language: Te
   )
 }
 
-function Wordmark() {
+function Wordmark({ language }: { language: TenantLanguage }) {
   return (
-    <a className={styles.wordmark} href="/" aria-label="BookTime">
+    <a className={styles.wordmark} href={language === 'en' ? '/en' : '/'} aria-label="BookTime">
       <span className={styles.mark}><span /></span>BookTime<small>.site</small>
     </a>
   )
 }
 
-export function PlatformHome({ page, language, translated, children }: {
+const priceToken = '{price}'
+
+/** Fills `{price}` in the stats strip; a stat that needs a price is dropped when there is none. */
+function withStartingPrice(block: ContentBlock, price: string | null): ContentBlock {
+  const columns = block.columns?.flatMap((column) => {
+    const text = JSON.stringify(column)
+    if (!text.includes(priceToken)) return [column]
+    return price ? [JSON.parse(text.replaceAll(priceToken, price)) as typeof column] : []
+  })
+  return { ...block, columns }
+}
+
+function Contacts({ telegram }: { telegram: string | null }) {
+  return (
+    <>
+      <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+      {telegram && <a href={telegram} target="_blank" rel="noopener noreferrer">Telegram</a>}
+    </>
+  )
+}
+
+export async function PlatformHome({ page, language, translated, children }: {
   page: Page
   language: TenantLanguage
   translated: boolean
@@ -172,6 +195,9 @@ export function PlatformHome({ page, language, translated, children }: {
   const niches = (industries?.columns ?? []).filter((column) => column.size !== 'full').slice(0, 4)
     .map((column) => ({ id: column.id, icon: column.icon, label: plainText(column.richText, 'h3') }))
     .filter(({ label }) => label)
+  const telegram = getSupportTelegram()
+  const needsPrice = layout.some((block) => block.blockName === 'stats' && JSON.stringify(block).includes(priceToken))
+  const startingPrice = needsPrice ? await getStartingPrice(language) : null
   const demoLabel = heroCTA?.links?.find(({ link }) => link.url === '#lead')?.link.label
 
   return (
@@ -179,7 +205,7 @@ export function PlatformHome({ page, language, translated, children }: {
       {children}
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Wordmark />
+          <Wordmark language={language} />
           {links.length > 0 && (
             <nav className={styles.nav} aria-label={uk ? 'Головна навігація' : 'Main navigation'}>
               {links.map(({ id, ...label }) => <a key={id} href={`#${id}`}>{label[language]}</a>)}
@@ -229,26 +255,35 @@ export function PlatformHome({ page, language, translated, children }: {
           if (block.blockType === 'content' && block.blockName === 'product') {
             return <ProductSection key={block.id ?? index} block={block} language={language} />
           }
+          const shown = block.blockType === 'content' && block.blockName === 'stats' ? withStartingPrice(block, startingPrice) : block
           return (
-            <RenderBlocks key={`${block.blockType}-${block.id ?? index}`} blocks={[block]} language={language}
+            <RenderBlocks key={`${block.blockType}-${block.id ?? index}`} blocks={[shown]} language={language}
               demosAnchor={block.blockType === 'demos' && block !== firstDemos ? `demos-${block.id ?? index}` : undefined}
               pricingAnchor={block.blockType === 'pricing' && block !== firstPricing ? `pricing-${block.id ?? index}` : undefined}
               pricingLeadHref={hasLead ? '#lead' : undefined}
               bookingLead={block.blockType === 'formBlock' && block.blockName === 'lead'} />
           )
         })}
+        {hasLead && (
+          <p className={`container ${styles.contacts}`}>
+            {uk ? 'Зручніше написати?' : 'Prefer to write?'} <Contacts telegram={telegram} />
+          </p>
+        )}
       </main>
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <div>
-            <Wordmark />
+            <Wordmark language={language} />
             <p>{uk ? 'Онлайн-запис і сайт для локального сервісного бізнесу.' : 'Online booking and a website for local service businesses.'}</p>
           </div>
           <nav aria-label={uk ? 'Посилання внизу сторінки' : 'Footer navigation'}>
             {links.map(({ id, ...label }) => <a key={id} href={`#${id}`}>{label[language]}</a>)}
-            {hasLead && <a href="#lead">{uk ? 'Контакти' : 'Contact'}</a>}
           </nav>
+          <address className={styles.footerContacts}>
+            <strong>{uk ? 'Контакти' : 'Contact'}</strong>
+            <Contacts telegram={telegram} />
+          </address>
         </div>
         <p className={styles.copyright}>© {new Date().getFullYear()} BookTime</p>
       </footer>
