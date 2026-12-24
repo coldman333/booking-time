@@ -2,9 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import payloadConfig from '@payload-config'
 
+import { getDemoSlug, isStagingDeployment } from '@/site/analytics/config'
 import { getAdminHost, getPlatformHost, isServiceHost, normalizeHost } from '@/site/hosts'
 import { publicBookingEndpoints } from '@/booking'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
+import { getTenantSiteOrigin } from '@/site/tenantSiteURL'
 import { getWorkspaceSite, workspaceLoginPath, workspaceOrigin } from '@/booking/workspace/session'
 import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
@@ -20,6 +22,12 @@ function notFound() {
 }
 
 export async function proxy(request: NextRequest) {
+  const response = await route(request)
+  if (isStagingDeployment()) response.headers.set('X-Robots-Tag', 'noindex')
+  return response
+}
+
+async function route(request: NextRequest) {
   const host = normalizeHost(request.headers.get('host'))
   if (!host) return notFound()
 
@@ -122,6 +130,12 @@ export async function proxy(request: NextRequest) {
   if (pathname === '/sitemap.xml') {
     requestHeaders.set(tenantRouteHeader, 'sitemap')
     return next()
+  }
+  if (pathname === '/robots.txt') {
+    const site = await resolvePublicTenant({ headers: request.headers, payload: await getPayload({ config: payloadConfig }) })
+    const origin = site && getDemoSlug(site) && getTenantSiteOrigin(site)
+    if (!origin) return notFound()
+    return new NextResponse(`User-agent: *\nAllow: /\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`)
   }
 
   const [languageOrSlug, localizedSlug] = segments

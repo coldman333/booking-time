@@ -5,6 +5,7 @@ import { ResourceSelector } from './ResourceSelector'
 import { DatePickerSelector } from './DatePickerSelector'
 import { BookingForm } from './BookingForm'
 import type { TenantLanguage } from '@/site/sitePaths'
+import { trackEvent } from '@/site/analytics/trackEvent'
 import { bookingMessages, formatBookingDay, formatBookingRange, formatBookingTime } from './bookingMessages'
 import { civilDate } from '../utils/civilTime'
 import styles from './booking-widget.module.css'
@@ -31,10 +32,12 @@ export interface BookingWidgetProps {
   timeZone?: string
   /** Lets the visitor pick the service first; its zones and duration then define the free times. */
   services?: BookingServiceOption[]
+  /** Set on BookTime's own demo sites only: counts a finished booking. */
+  demoSlug?: string
 }
 
 export const BookingWidget = ({
-  apiBase, language, catalogID, timeZone, services, ...fixed
+  apiBase, language, catalogID, timeZone, services, demoSlug, ...fixed
 }: BookingWidgetProps) => {
   const messages = bookingMessages[language ?? 'en']
   const [pickedServiceId, setServiceId] = useState(services?.[0]?.id)
@@ -128,6 +131,7 @@ export const BookingWidget = ({
         serviceName: data?.booking?.serviceSnapshot?.name ?? (serviceId ? undefined : serviceName),
       })
       setSelected(null)
+      if (demoSlug) trackEvent('demo_booking_submitted', { tenant: demoSlug })
       reload()
     } catch {
       setError(messages.bookingError)

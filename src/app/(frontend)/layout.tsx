@@ -12,6 +12,8 @@ import { Providers } from '@/providers'
 import { InitTheme } from '@/providers/Theme/InitTheme'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { draftMode, headers } from 'next/headers'
+import { CaptureLeadSource } from '@/site/analytics/CaptureLeadSource'
+import { Tracker } from '@/site/analytics/Tracker'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
 import { isTenantLanguage, platformPageLanguageHeader, tenantLanguageHeader, workspaceHeader } from '@/site/sitePaths'
 
@@ -40,17 +42,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {showPlatformChrome && <div className="contents" data-platform-chrome><Header /></div>}
           {children}
           {showPlatformChrome && <div className="contents" data-platform-chrome><Footer /></div>}
+          {showPlatformChrome && <CaptureLeadSource />}
         </Providers>
+        {showPlatformChrome && !preview && <Tracker />}
       </body>
     </html>
   )
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getServerSideURL()),
-  title: 'BookTime',
-  openGraph: mergeOpenGraph(),
-  twitter: {
-    card: 'summary_large_image',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const host = normalizeHost((await headers()).get('host'))
+  const google = host === getPlatformHost() ? process.env.GOOGLE_SITE_VERIFICATION?.trim() : undefined
+  return {
+    metadataBase: new URL(getServerSideURL()),
+    title: 'BookTime',
+    openGraph: mergeOpenGraph(),
+    twitter: {
+      card: 'summary_large_image',
+    },
+    ...(google && { verification: { google } }),
+  }
 }

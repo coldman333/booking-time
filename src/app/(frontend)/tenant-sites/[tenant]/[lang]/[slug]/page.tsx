@@ -6,6 +6,8 @@ import { getPayload } from 'payload'
 import { cache, type CSSProperties } from 'react'
 import config from '@payload-config'
 
+import { getDemoSlug } from '@/site/analytics/config'
+import { Tracker } from '@/site/analytics/Tracker'
 import { resolvePublicTenant } from '@/site/resolvePublicTenant'
 import { isTenantLanguage, tenantLanguages, tenantPagePath, type TenantLanguage } from '@/site/sitePaths'
 import { tenantPreviewCookie, verifyTenantPreview } from '@/site/tenantPreview'
@@ -159,6 +161,7 @@ export default async function TenantPage(props: Props) {
           )}
         </div>
       </footer>
+      {!preview && getDemoSlug(tenant) && <Tracker />}
     </div>
   )
 }

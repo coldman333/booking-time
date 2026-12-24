@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 
 import { getPublicCatalog } from '@/booking/catalog'
 import type { ServiceCatalogBlock } from '@/payload-types'
+import { getDemoSlug } from '@/site/analytics/config'
 import type { TenantLanguage } from '@/site/sitePaths'
 
 import { CatalogView } from './CatalogView'
@@ -23,6 +24,7 @@ export async function ServiceCatalogComponent({
     <CatalogView
       entries={entries}
       catalogID={block.id ?? undefined}
+      demoSlug={getDemoSlug(tenant)}
       intro={intro}
       language={language}
       showBooking={!preview && showBooking !== false}

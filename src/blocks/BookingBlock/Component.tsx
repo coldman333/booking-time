@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import { getPublicCatalog } from '@/booking/catalog'
 import { BookingWidget } from '@/booking/client'
 import type { BookingBlock as BookingBlockProps, ServiceCatalogBlock } from '@/payload-types'
+import { getDemoSlug } from '@/site/analytics/config'
 import type { PublicTenant } from '@/site/resolvePublicTenant'
 import RichText from '@/components/RichText'
 import type { TenantLanguage } from '@/site/sitePaths'
@@ -56,6 +57,7 @@ export async function BookingBlock(props: BookingBlockProps & {
               timeZone={tenant ? tenant.timeZone ?? 'Europe/Kyiv' : undefined}
               catalogID={catalog?.id ?? undefined}
               services={services.length ? services : undefined}
+              demoSlug={getDemoSlug(tenant)}
             />
           </Suspense>
         </div>

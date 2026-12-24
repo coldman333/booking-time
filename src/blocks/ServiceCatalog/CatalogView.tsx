@@ -16,8 +16,9 @@ const copy = {
 type DisplayEntry = Omit<CatalogItem, 'price'> & { priceLabel?: string }
 type Selection = { entry: DisplayEntry; groupId: CatalogItem['id'] }
 
-export function CatalogView({ catalogID, entries, intro, language, showBooking, timeZone, title }: {
+export function CatalogView({ catalogID, demoSlug, entries, intro, language, showBooking, timeZone, title }: {
   catalogID?: string
+  demoSlug?: string
   entries: DisplayEntry[]
   intro?: string | null
   language: TenantLanguage
@@ -133,6 +134,7 @@ export function CatalogView({ catalogID, entries, intro, language, showBooking, 
                     language={language}
                     serviceId={opened.entry.serviceId}
                     catalogID={catalogID}
+                    demoSlug={demoSlug}
                     serviceName={opened.entry.name}
                     serviceResources={opened.entry.resources}
                     timeZone={timeZone}

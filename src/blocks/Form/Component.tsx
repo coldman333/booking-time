@@ -11,6 +11,8 @@ import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 import { fields } from './fields'
 import { getLeadCopy, LeadIntro } from './leadPresentation'
 import type { TenantLanguage } from '@/site/sitePaths'
+import { getLeadSource } from '@/site/analytics/leadSource'
+import { trackEvent } from '@/site/analytics/trackEvent'
 import { getClientSideURL } from '@/utilities/getURL'
 
 export type FormBlockType = {
@@ -63,6 +65,10 @@ export const FormBlock: React.FC<
           field: name,
           value,
         }))
+        if (bookingLead) {
+          const known = new Set(dataToSend.map(({ field }) => field))
+          dataToSend.push(...getLeadSource().filter(({ field }) => !known.has(field)) as unknown as typeof dataToSend)
+        }
 
         // delay loading indicator by 1s
         loadingTimerID = setTimeout(() => {
@@ -98,6 +104,7 @@ export const FormBlock: React.FC<
 
           setIsLoading(false)
           setHasSubmitted(true)
+          if (bookingLead) trackEvent('lead_submitted', { form: String(formID) })
 
           if (confirmationType === 'redirect' && redirect) {
             const { url } = redirect
@@ -117,7 +124,7 @@ export const FormBlock: React.FC<
 
       void submitForm()
     },
-    [router, formID, redirect, confirmationType],
+    [router, formID, redirect, confirmationType, bookingLead],
   )
 
   return (

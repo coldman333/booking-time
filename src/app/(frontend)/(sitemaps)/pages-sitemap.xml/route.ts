@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getServerSideURL } from '@/utilities/getURL'
-import { tenantLanguages } from '@/site/sitePaths'
+import { tenantLanguages, tenantPagePath } from '@/site/sitePaths'
 
 const getPagesSitemap = unstable_cache(
   async () => {
@@ -27,25 +27,12 @@ const getPagesSitemap = unstable_cache(
       const { docs } = await findPages(locale)
       return docs.filter((page) => page.slug && (locale === 'uk' || page.layout?.length))
         .map(({ slug, updatedAt }) => ({
-          loc: new URL(locale === 'en' ? `/en/${slug}` : slug === 'home' ? '/' : `/${slug}`, SITE_URL).href,
+          loc: new URL(tenantPagePath(locale, slug), SITE_URL).href,
           lastmod: updatedAt,
         }))
     }))
 
-    const dateFallback = new Date().toISOString()
-
-    const defaultSitemap = [
-      {
-        loc: `${SITE_URL}/search`,
-        lastmod: dateFallback,
-      },
-      {
-        loc: `${SITE_URL}/posts`,
-        lastmod: dateFallback,
-      },
-    ]
-
-    return [...defaultSitemap, ...localizedPages.flat()]
+    return localizedPages.flat()
   },
   ['pages-sitemap'],
   {
