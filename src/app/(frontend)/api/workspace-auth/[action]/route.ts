@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { APIError, createLocalReq, getPayload } from 'payload'
+import { createLocalReq, getPayload } from 'payload'
 import type { Payload } from 'payload'
 import config from '@payload-config'
 
 import type { User } from '@/payload-types'
+import { isPayloadClientError } from '@/utilities/payloadError'
 import {
   defaultTenantLanguage, isTenantLanguage, tenantWorkspaceLoginPath, tenantWorkspacePath, type TenantLanguage,
 } from '@/site/sitePaths'
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest, context: Context) {
 
     return signedIn(site, payload, result.user.id, session, language, tenant)
   } catch (error) {
-    if (!(error instanceof APIError) || error.status >= 500) throw error
+    if (!isPayloadClientError(error)) throw error
     return failure()
   }
 }
