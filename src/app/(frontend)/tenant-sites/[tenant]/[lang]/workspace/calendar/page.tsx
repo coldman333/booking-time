@@ -7,7 +7,7 @@ import config from '@payload-config'
 import { CalendarWorkspace, LiveCalendarWorkspace } from '@/booking/workspace/CalendarWorkspace'
 import { getCatalogResources, loadCatalog } from '@/booking/catalog'
 import { getDemoClock, type DemoCalendarData } from '@/booking/workspace/demoCalendar'
-import { openTenantWorkspace, workspaceCookieName } from '@/booking/workspace/session'
+import { openTenantWorkspace, workspaceCookieName, workspaceLinks } from '@/booking/workspace/session'
 import { loadWorkspaceLogo } from '@/booking/workspace/workspaceLogo'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import { TelegramConnect } from '@/booking/workspace/TelegramConnect'
@@ -54,6 +54,7 @@ export default async function WorkspaceCalendarPage({ params }: Props) {
         initialClock={getWorkspaceClock(timeZone)}
         logo={logo}
         settingsHref={canManageTenant(team.req.user, team.tenant.id) ? tenantWorkspaceSettingsPath(lang) : undefined}
+        links={workspaceLinks(lang, canManageTenant(team.req.user, team.tenant.id))}
         organizationSelector={(
           <div className="flex flex-wrap items-center gap-2">
             <span>{team.tenant.name}</span>

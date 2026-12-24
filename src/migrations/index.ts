@@ -14,6 +14,8 @@ import * as migration_20261217_110631_media_r2 from './20261217_110631_media_r2'
 import * as migration_20261223_104712_platform_demos_block from './20261223_104712_platform_demos_block';
 import * as migration_20261224_085624_billing_payments from './20261224_085624_billing_payments';
 import * as migration_20261224_090645_telegram_bot_reminders from './20261224_090645_telegram_bot_reminders';
+import * as migration_20261224_135218_employees from './20261224_135218_employees';
+import * as migration_20261224_150339_employee_page from './20261224_150339_employee_page';
 
 export const migrations = [
   {
@@ -94,6 +96,16 @@ export const migrations = [
   {
     up: migration_20261224_090645_telegram_bot_reminders.up,
     down: migration_20261224_090645_telegram_bot_reminders.down,
-    name: '20261224_090645_telegram_bot_reminders'
+    name: '20261224_090645_telegram_bot_reminders',
+  },
+  {
+    up: migration_20261224_135218_employees.up,
+    down: migration_20261224_135218_employees.down,
+    name: '20261224_135218_employees',
+  },
+  {
+    up: migration_20261224_150339_employee_page.up,
+    down: migration_20261224_150339_employee_page.down,
+    name: '20261224_150339_employee_page'
   },
 ];

@@ -53,12 +53,14 @@ function textField(value: unknown, max: number) {
   return valueTrimmed || undefined
 }
 
+const relationIDs = (items?: unknown[] | null) => (items ?? []).flatMap((item) => getRelationshipID(item) ?? [])
+
 function contact(customer: Pick<Customer, 'id' | 'name' | 'email' | 'phone'>) {
   return { id: customer.id, name: customer.name ?? null, email: customer.email, phone: customer.phone ?? null }
 }
 
 function bookingSummary(
-  booking: Pick<Booking, 'id' | 'resource' | 'startTime' | 'endTime' | 'occupiedUntil' | 'status' | 'serviceSnapshot' | 'updatedAt'>,
+  booking: Pick<Booking, 'id' | 'resource' | 'startTime' | 'endTime' | 'occupiedUntil' | 'status' | 'serviceSnapshot' | 'updatedAt' | 'employees'>,
   customer?: Pick<Customer, 'name'>,
 ) {
   const { id, startTime, endTime, occupiedUntil, status, serviceSnapshot, updatedAt } = booking
@@ -66,6 +68,7 @@ function bookingSummary(
     id, resource: getRelationshipID(booking.resource), startTime, endTime,
     occupiedUntil: occupiedUntil ?? endTime, status, serviceSnapshot, updatedAt,
     customerName: customer?.name ?? null,
+    employees: relationIDs(booking.employees),
   }
 }
 
@@ -112,7 +115,7 @@ async function readCalendar(req: PayloadRequest, tenant: Tenant, language: Tenan
       ...access(req), collection: 'bookings', pagination: false,
       select: {
         resource: true, customer: true, startTime: true, endTime: true,
-        occupiedUntil: true, status: true, serviceSnapshot: true, updatedAt: true,
+        occupiedUntil: true, status: true, serviceSnapshot: true, updatedAt: true, employees: true,
       },
       where: {
         ...scope,
@@ -148,6 +151,10 @@ async function readCalendar(req: PayloadRequest, tenant: Tenant, language: Tenan
   ])
   const customersByID = new Map(customers.map((item) => [item.id, item]))
   const bookings = visibleBookings.map((item) => bookingSummary(item, customersByID.get(getRelationshipID(item.customer) ?? 0)))
+  const { docs: employees } = await req.payload.find({
+    ...access(req), collection: 'employees', pagination: false, sort: ['name', 'id'],
+    select: { name: true, active: true, resources: true }, where: scope,
+  })
   const windows = schedules.flatMap((schedule) => dateClocks.slice(0, -1).flatMap(({ date, clock }, index) =>
     getCivilWorkingWindows(schedule, date, clock).map(({ start, end }) => ({
       resource: getRelationshipID(schedule.resource), date: days[index].date, start, end,
@@ -159,7 +166,10 @@ async function readCalendar(req: PayloadRequest, tenant: Tenant, language: Tenan
     return bookable && durationMinutes && eligible?.length
       ? [{ id, name, durationMinutes, price: price ?? null, resources: eligible }] : []
   })
-  return reply({ timeZone, currency: tenant.currency ?? 'UAH', days, resources, services, windows, bookings })
+  return reply({
+    timeZone, currency: tenant.currency ?? 'UAH', days, resources, services, windows, bookings,
+    employees: employees.map(({ id, name, active, resources }) => ({ id, name, active: active === true, resources: relationIDs(resources) })),
+  })
 }
 
 function checkMovable(booking: Booking) {
@@ -224,6 +234,10 @@ async function updateBooking(
         !(status === 'cancelled' && activeStatuses.includes(original.status))
       ) fail('invalid status transition', 409)
       data = { status: status as 'confirmed' | 'cancelled' }
+    } else if (body.action === 'employees') {
+      if (!activeStatuses.includes(original.status)) fail('booking cannot be changed', 409)
+      if (!Array.isArray(body.employees) || body.employees.length > 50) fail('invalid employees', 400)
+      data = { employees: body.employees.map((employee) => readID(employee, 'employee')) }
     } else {
       const resourceId = readID(body.resource, 'resource')
       const selection = readStart(body.startTime)
@@ -284,6 +298,7 @@ export async function handleWorkspaceRequest(
         return reply(await staffTelegramStatus(req.payload, tenant.id, Number(req.user.id)))
       case 'move':
       case 'status':
+      case 'employees':
         return await updateBooking(req, tenant, language, body)
       case 'create': {
         const resourceId = readID(body.resource, 'resource')

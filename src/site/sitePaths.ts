@@ -8,6 +8,9 @@ export const workspaceRootPath = '/workspace'
 export const workspaceCalendarPath = '/workspace/calendar'
 export const workspaceLoginPagePath = '/workspace/login'
 export const workspaceSettingsPath = '/workspace/settings'
+export const workspaceSections = ['customers', 'services', 'resources', 'staff'] as const
+export type WorkspaceSection = (typeof workspaceSections)[number]
+export const workspaceSectionPath = (section: WorkspaceSection) => `${workspaceRootPath}/${section}`
 export const monobankWebhookPath = '/api/billing/monobank'
 export const workspaceHeader = 'x-booking-workspace'
 export const tenantLanguages = ['uk', 'en'] as const
@@ -32,6 +35,10 @@ export function tenantWorkspacePath(language: TenantLanguage): string {
 
 export function tenantWorkspaceSettingsPath(language: TenantLanguage): string {
   return language === defaultTenantLanguage ? workspaceSettingsPath : `/${language}${workspaceSettingsPath}`
+}
+
+export function tenantWorkspaceSectionPath(language: TenantLanguage, section: WorkspaceSection): string {
+  return `${language === defaultTenantLanguage ? '' : `/${language}`}${workspaceSectionPath(section)}`
 }
 
 export function tenantWorkspaceLoginPath(language: TenantLanguage, failed = false): string {

@@ -1,7 +1,7 @@
-import { APIError, type CollectionConfig } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 import { addMinutes } from 'date-fns'
 
-import { enforceTenant, tenantAccess, tenantCreate } from '@/access/tenantAccess'
+import { enforceTenant, getRelationshipID, tenantAccess, tenantCreate } from '@/access/tenantAccess'
 
 import { BOOKING_COLLECTION_SLUG, type BookingStatus, type CreatedBy } from '../types'
 
@@ -19,6 +19,34 @@ const statusColor: Record<BookingStatus, string> = {
   rejected: '#ef4444',
   cancelled: '#9ca3af',
   expired: '#6b7280',
+}
+
+const relationIDs = (value: unknown) => (Array.isArray(value) ? value : []).flatMap((item) => getRelationshipID(item) ?? [])
+
+/**
+ * Who does the work. A resource with a single employee gets that person by itself; otherwise the team chooses in
+ * the calendar. A booking moved to another resource keeps only the people who work there.
+ */
+const assignEmployees: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  const resource = getRelationshipID(data.resource ?? originalDoc?.resource)
+  const previous = relationIDs(originalDoc?.employees)
+  const chosen = [...new Set(relationIDs(data.employees ?? previous))]
+  const changed = chosen.length !== previous.length || chosen.some((id) => !previous.includes(id))
+  if (!changed && resource === getRelationshipID(originalDoc?.resource)) return data
+
+  const { docs } = await req.payload.find({
+    collection: 'employees', req, depth: 0, pagination: false, select: { resources: true, active: true },
+    where: { tenant: { equals: getRelationshipID(data.tenant ?? originalDoc?.tenant) } },
+  })
+  if (changed) {
+    if (chosen.some((id) => !docs.some((employee) => employee.id === id))) {
+      throw new APIError('Employees must belong to this organization.', 400, undefined, true)
+    }
+    return { ...data, employees: chosen }
+  }
+  const here = docs.filter((employee) => employee.active && relationIDs(employee.resources).includes(resource!)).map(({ id }) => id)
+  const kept = previous.filter((id) => here.includes(id))
+  return { ...data, employees: kept.length ? kept : here.length === 1 ? here : [] }
 }
 
 export const Bookings: CollectionConfig = {
@@ -48,6 +76,13 @@ export const Bookings: CollectionConfig = {
       type: 'relationship',
       relationTo: 'customers',
       required: true,
+    },
+    {
+      name: 'employees',
+      type: 'relationship',
+      relationTo: 'employees',
+      hasMany: true,
+      admin: { description: 'Who does the work. Chosen in the workspace calendar.' },
     },
     {
       type: 'row',
@@ -108,6 +143,7 @@ export const Bookings: CollectionConfig = {
   hooks: {
     beforeChange: [
       enforceTenant(undefined, ['resource', 'customer']),
+      assignEmployees,
       ({ data, operation, originalDoc, req }) => {
         if (operation === 'create') {
           data.createdBy = req.user ? 'admin' : 'customer'

@@ -28,6 +28,8 @@ export interface PendingExpirationConfig {
 
 export const BOOKING_COLLECTION_SLUG = 'bookings' as const
 export const RESOURCE_COLLECTION_SLUG = 'resources' as const
+export const EMPLOYEE_COLLECTION_SLUG = 'employees' as const
+export const EMPLOYEE_PHOTO_COLLECTION_SLUG = 'employee-photos' as const
 export const SCHEDULE_COLLECTION_SLUG = 'schedules' as const
 export const CUSTOMER_COLLECTION_SLUG = 'customers' as const
 export const ACCESS_CODE_COLLECTION_SLUG = 'access-codes' as const

@@ -83,11 +83,13 @@ export interface Config {
     'telegram-updates': TelegramUpdate;
     'telegram-support-messages': TelegramSupportMessage;
     notifications: Notification;
+    'employee-photos': EmployeePhoto;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
     search: Search;
     resources: Resource;
+    employees: Employee;
     services: Service;
     schedules: Schedule;
     bookings: Booking;
@@ -126,11 +128,13 @@ export interface Config {
     'telegram-updates': TelegramUpdatesSelect<false> | TelegramUpdatesSelect<true>;
     'telegram-support-messages': TelegramSupportMessagesSelect<false> | TelegramSupportMessagesSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    'employee-photos': EmployeePhotosSelect<false> | EmployeePhotosSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
     resources: ResourcesSelect<false> | ResourcesSelect<true>;
+    employees: EmployeesSelect<false> | EmployeesSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     schedules: SchedulesSelect<false> | SchedulesSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
@@ -1276,6 +1280,10 @@ export interface Booking {
   tenant: number | Tenant;
   resource: number | Resource;
   customer: number | Customer;
+  /**
+   * Who does the work. Chosen in the workspace calendar.
+   */
+  employees?: (number | Employee)[] | null;
   startTime: string;
   endTime: string;
   serviceSnapshot?: {
@@ -1329,6 +1337,48 @@ export interface Customer {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees".
+ */
+export interface Employee {
+  id: number;
+  tenant: number | Tenant;
+  name: string;
+  position?: string | null;
+  phone?: string | null;
+  /**
+   * The same email as the workspace sign-in shows that this person has access.
+   */
+  email?: string | null;
+  resources?: (number | Resource)[] | null;
+  /**
+   * Changed in the workspace.
+   */
+  photo?: (number | null) | EmployeePhoto;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employee-photos".
+ */
+export interface EmployeePhoto {
+  id: number;
+  tenant: number | Tenant;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2430,6 +2480,24 @@ export interface NotificationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employee-photos_select".
+ */
+export interface EmployeePhotosSelect<T extends boolean = true> {
+  tenant?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
@@ -2634,6 +2702,22 @@ export interface ResourcesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "employees_select".
+ */
+export interface EmployeesSelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  position?: T;
+  phone?: T;
+  email?: T;
+  resources?: T;
+  photo?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services_select".
  */
 export interface ServicesSelect<T extends boolean = true> {
@@ -2693,6 +2777,7 @@ export interface BookingsSelect<T extends boolean = true> {
   tenant?: T;
   resource?: T;
   customer?: T;
+  employees?: T;
   startTime?: T;
   endTime?: T;
   serviceSnapshot?:

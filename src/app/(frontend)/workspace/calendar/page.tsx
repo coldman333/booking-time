@@ -8,8 +8,8 @@ import { TelegramConnect } from '@/booking/workspace/TelegramConnect'
 import { OrganizationSelector } from '@/booking/workspace/OrganizationSelector'
 import { getWorkspaceClock } from '@/booking/workspace/workspaceClock'
 import {
-  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLoginPath, workspacePath, workspacePlatformSettingsPath,
-  workspaceTenants, workspaceTenantSlug,
+  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLinks, workspaceLoginPath, workspacePath,
+  workspacePlatformSettingsPath, workspaceTenants, workspaceTenantSlug,
 } from '@/booking/workspace/session'
 import { defaultTenantLanguage, isTenantLanguage, workspaceCalendarPath } from '@/site/sitePaths'
 import { telegramStartURL } from '@/telegram/config'
@@ -53,6 +53,7 @@ export default async function WorkspaceCalendarPage({ searchParams }: PageProps)
       )}
       scheduleHref={workspacePath(language, tenant.slug)}
       settingsHref={canManageTenant(session.req.user, tenant.id) ? workspacePlatformSettingsPath(language, tenant.slug) : undefined}
+      links={workspaceLinks(language, canManageTenant(session.req.user, tenant.id), tenant.slug)}
     />
   )
 }

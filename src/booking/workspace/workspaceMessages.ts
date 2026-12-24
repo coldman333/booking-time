@@ -6,7 +6,7 @@ export const workspaceMessages = {
     collapseSidebar: 'Згорнути бічну панель',
     expandSidebar: 'Розгорнути бічну панель',
     demo: 'Демонстраційні дані',
-    navigation: ['Записи', 'Клієнти', 'Послуги', 'Ресурси', 'Налаштування'],
+    navigation: ['Записи', 'Клієнти', 'Послуги', 'Ресурси', 'Працівники', 'Налаштування'],
     date: 'Дата',
     scheduleDate: 'Дата розкладу',
     today: 'Сьогодні',
@@ -62,7 +62,7 @@ export const workspaceMessages = {
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
     demo: 'Demo data',
-    navigation: ['Bookings', 'Customers', 'Services', 'Resources', 'Settings'],
+    navigation: ['Bookings', 'Customers', 'Services', 'Resources', 'Staff', 'Settings'],
     date: 'Date',
     scheduleDate: 'Schedule date',
     today: 'Today',
@@ -138,6 +138,8 @@ export const workspaceLiveMessages = {
     phone: 'Телефон',
     slotsFailed: 'Не вдалося завантажити вільні слоти.',
     saving: 'Збереження…',
+    employees: 'Виконавці',
+    otherEmployee: 'Інший працівник…',
   },
   en: {
     askCancel: 'Cancel this booking?',
@@ -160,6 +162,8 @@ export const workspaceLiveMessages = {
     phone: 'Phone',
     slotsFailed: 'Could not load available times.',
     saving: 'Saving…',
+    employees: 'Done by',
+    otherEmployee: 'Another employee…',
   },
 }
 

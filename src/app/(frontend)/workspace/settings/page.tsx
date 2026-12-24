@@ -6,8 +6,8 @@ import { canManageTenant } from '@/access/tenantAccess'
 import { BillingSettings } from '@/booking/workspace/BillingSettings'
 import { OrganizationSelector } from '@/booking/workspace/OrganizationSelector'
 import {
-  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLoginPath, workspacePath, workspacePlatformSettingsPath,
-  workspaceTenants, workspaceTenantSlug,
+  authenticateWorkspace, isWorkspaceHost, workspaceCookieName, workspaceLinks, workspaceLoginPath, workspacePath,
+  workspacePlatformSettingsPath, workspaceTenants, workspaceTenantSlug,
 } from '@/booking/workspace/session'
 import { SettingsWorkspace } from '@/booking/workspace/SettingsWorkspace'
 import { defaultTenantLanguage, isTenantLanguage, workspaceSettingsPath } from '@/site/sitePaths'
@@ -44,6 +44,7 @@ export default async function WorkspaceSettingsPage({ searchParams }: PageProps)
       language={language}
       scheduleHref={workspacePath(language, tenant.slug)}
       settingsHref={settingsHref}
+      links={workspaceLinks(language, true, tenant.slug)}
       organizationSelector={<OrganizationSelector language={language} organizations={organizations} current={tenant.slug} action={workspaceSettingsPath} />}
     >
       <BillingSettings payload={payload} tenant={tenant} email={user.email} language={language} />

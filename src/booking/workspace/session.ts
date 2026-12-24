@@ -9,7 +9,10 @@ import { getTenantIDs, requireTransaction } from '@/access/tenantAccess'
 import type { User } from '@/payload-types'
 import { getPlatformHost, normalizeHost } from '@/site/hosts'
 import { resolvePublicTenant, type PublicTenant } from '@/site/resolvePublicTenant'
-import { workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath, type TenantLanguage } from '@/site/sitePaths'
+import {
+  tenantWorkspaceSectionPath, workspaceCalendarPath, workspaceLoginPagePath, workspaceSectionPath, workspaceSettingsPath,
+  type TenantLanguage, type WorkspaceSection,
+} from '@/site/sitePaths'
 import { getServerSideURL } from '@/utilities/getURL'
 
 const sessionAudience = 'booking-workspace'
@@ -57,6 +60,13 @@ export function workspacePath(language: TenantLanguage, slug?: string, page = wo
 
 export function workspacePlatformSettingsPath(language: TenantLanguage, slug?: string) {
   return workspacePath(language, slug, workspaceSettingsPath)
+}
+
+/** Pages of the workspace this person may open. Without a slug the links stay on the address of the tenant. */
+export function workspaceLinks(language: TenantLanguage, manager: boolean, slug?: string) {
+  const link = (section: WorkspaceSection) => slug
+    ? workspacePath(language, slug, workspaceSectionPath(section)) : tenantWorkspaceSectionPath(language, section)
+  return { customers: link('customers'), ...(manager && { services: link('services'), resources: link('resources'), staff: link('staff') }) }
 }
 
 export function workspaceLoginPath(language: TenantLanguage, slug?: string, failed = false) {

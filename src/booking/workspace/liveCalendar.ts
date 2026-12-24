@@ -13,6 +13,7 @@ type RemoteCustomer = { id: number; name: string | null; email: string; phone?: 
 type RemoteBooking = {
   id: number; resource: number; customerName: string | null; startTime: string; endTime: string
   occupiedUntil?: string | null; status: BookingStatus; updatedAt: string
+  employees: number[]
   serviceSnapshot?: { serviceId?: number | null; name?: string | null; price?: number | null; currency?: string | null } | null
 }
 type RemoteDay = { date: string; start: string; end: string }
@@ -24,6 +25,7 @@ type RemoteCalendar = {
   services: RemoteService[]
   days: RemoteDay[]
   windows: RemoteWindow[]
+  employees: { id: number; name: string; active: boolean; resources: number[] }[]
   bookings: RemoteBooking[]
 }
 
@@ -32,6 +34,7 @@ export type CalendarBooking = Omit<DemoBooking, 'status'> & {
   serviceName?: string
   priceLabel?: string
   updatedAt?: string
+  employees?: number[]
 }
 export type CalendarResource = { id: string; name: string; tone: string; initials: string; active: boolean }
 type CalendarWindow = { resource: string; date: string; instant: string; start: number; end: number }
@@ -42,6 +45,7 @@ type CustomerInput = { name: string; email: string; phone?: string }
 type BookingWrite =
   | ({ action: 'create'; resource: number; startTime: string; service?: number } & ({ customerId: number } | { customer: CustomerInput }))
   | { action: 'move'; id: number; resource: number; startTime: string; updatedAt: string }
+  | { action: 'employees'; id: number; employees: number[]; updatedAt: string }
   | { action: 'status'; id: number; status: 'confirmed' | 'cancelled'; updatedAt: string }
 
 class WorkspaceRequestError extends Error {
@@ -118,7 +122,7 @@ function scheduleView(schedule: RemoteCalendar, language: TenantLanguage, date: 
       return {
         id: booking.id, date: day.date, resource: String(booking.resource), status: booking.status,
         customer: booking.customerName ?? workspaceLiveMessages[language].unnamedCustomer, start, end: displayedEnd <= start ? Math.min(1440, start + elapsed) : displayedEnd,
-        updatedAt: booking.updatedAt, service: String(snapshot?.serviceId ?? ''),
+        updatedAt: booking.updatedAt, employees: booking.employees, service: String(snapshot?.serviceId ?? ''),
         serviceName: snapshot?.name ?? undefined, priceLabel,
       }
     })
@@ -257,20 +261,25 @@ export function useLiveCalendar({ tenant, language, date, mode, selected, setClo
     }
   }
 
-  async function updateStatus(id: number, next: 'confirmed' | 'cancelled') {
+  async function change(id: number, body: (updatedAt: string) => BookingWrite) {
     const booking = data?.bookings.find((item) => item.id === id)
     if (!booking || mutation.current) return
     try {
-      await save({ action: 'status', id, status: next, updatedAt: booking.updatedAt })
+      await save(body(booking.updatedAt))
     } catch (error) {
       setFailure({ id, message: writeErrorMessage(error, copy) })
     }
   }
 
+  const updateStatus = (id: number, status: 'confirmed' | 'cancelled') =>
+    change(id, (updatedAt) => ({ action: 'status', id, status, updatedAt }))
+  const setEmployees = (id: number, employees: number[]) =>
+    change(id, (updatedAt) => ({ action: 'employees', id, employees, updatedAt }))
+
   return {
-    copy, endpoint, timeZone, status, busy, save, updateStatus,
+    copy, endpoint, timeZone, status, busy, save, updateStatus, setEmployees,
     bookings: view?.bookings ?? [], resources: view?.resources ?? [], windows: view?.windows ?? [],
-    services: data?.services ?? [], gridStart: view?.gridStart ?? 480, gridEnd: view?.gridEnd ?? 1200,
+    services: data?.services ?? [], employees: data?.employees ?? [], gridStart: view?.gridStart ?? 480, gridEnd: view?.gridEnd ?? 1200,
     getDailyLoad: view?.getDailyLoad ?? (() => new Map<string, number>()),
     retry: () => setRevision((current) => current + 1),
     retryDetails: () => setDetailRevision((current) => current + 1),

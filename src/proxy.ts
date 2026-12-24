@@ -12,7 +12,7 @@ import {
   defaultTenantLanguage, isReservedSiteSegment, isTenantLanguage, platformPageLanguageHeader,
   monobankWebhookPath, tenantLanguageHeader, tenantPreviewPath, tenantRouteHeader, tenantSitePrefix, tenantSitemapPath,
   tenantWorkspaceLoginPath, tenantWorkspacePath, tenantWorkspaceSettingsPath, workspaceCalendarPath, workspaceHeader, workspaceLoginPagePath,
-  workspaceRootPath, workspaceSettingsPath,
+  tenantWorkspaceSectionPath, workspaceRootPath, workspaceSectionPath, workspaceSections, workspaceSettingsPath,
 } from '@/site/sitePaths'
 
 const platformPublicAPI = new Set(['GET /api/users/me', 'POST /api/form-submissions', 'POST /api/telegram/webhook', `POST ${monobankWebhookPath}`])
@@ -57,7 +57,7 @@ async function route(request: NextRequest) {
   if (first === '_next') return platform || admin ? next() : notFound()
   if (first === 'admin') return admin ? next() : notFound()
   const workspaceLanguage = isTenantLanguage(first) ? first : defaultTenantLanguage
-  const workspacePage = [workspaceRootPath, workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath].find((path) =>
+  const workspacePage = [workspaceRootPath, workspaceCalendarPath, workspaceLoginPagePath, workspaceSettingsPath, ...workspaceSections.map(workspaceSectionPath)].find((path) =>
     pathname === path || pathname === `/${workspaceLanguage}${path}`,
   )
   if (workspacePage) {
@@ -83,7 +83,9 @@ async function route(request: NextRequest) {
     // The host and path already name the tenant and language; older links repeat them in the query.
     if (workspacePage === workspaceRootPath || searchParams.has('tenant') || searchParams.has('lang')) {
       const language = isTenantLanguage(requestedLanguage) ? requestedLanguage : workspaceLanguage
-      const path = workspacePage === workspaceCalendarPath ? tenantWorkspacePath(language)
+      const section = workspaceSections.find((name) => workspacePage === workspaceSectionPath(name))
+      const path = section ? tenantWorkspaceSectionPath(language, section)
+        : workspacePage === workspaceCalendarPath ? tenantWorkspacePath(language)
         : workspacePage === workspaceSettingsPath ? tenantWorkspaceSettingsPath(language) : tenantWorkspaceLoginPath(language)
       return NextResponse.redirect(new URL(path, site.origin))
     }

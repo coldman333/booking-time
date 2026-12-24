@@ -21,6 +21,7 @@ import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { bookingPlugin } from './booking'
+import { EmployeePhotos } from './booking/collections/EmployeePhotos'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { Notifications } from './notifications/collection'
@@ -28,6 +29,8 @@ import { telegramCollections } from './telegram/collections'
 
 const tenantCollections = [
   'resources',
+  'employees',
+  'employee-photos',
   'services',
   'schedules',
   'bookings',
@@ -142,7 +145,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions, BillingPayments, ...telegramCollections, Notifications],
+  collections: [Pages, Posts, Media, Categories, Users, Tenants, BillingPlans, BillingPrices, TenantSubscriptions, BillingPayments, ...telegramCollections, Notifications, EmployeePhotos],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins: [
@@ -150,7 +153,7 @@ export default buildConfig({
     s3Storage({
       enabled: r2Enabled,
       alwaysInsertFields: true,
-      collections: { media: true },
+      collections: { media: true, 'employee-photos': { prefix: 'employee-photos' } },
       bucket: process.env.R2_BUCKET || '',
       config: {
         region: 'auto',
@@ -168,6 +171,8 @@ export default buildConfig({
       userHasAccessToAllTenants: isSuperAdmin,
       collections: {
         resources: {},
+        employees: {},
+        'employee-photos': {},
         services: {},
         schedules: {},
         bookings: {},

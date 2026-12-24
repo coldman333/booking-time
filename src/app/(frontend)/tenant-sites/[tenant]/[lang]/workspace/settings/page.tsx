@@ -6,7 +6,7 @@ import config from '@payload-config'
 
 import { canManageTenant } from '@/access/tenantAccess'
 import { BillingSettings } from '@/booking/workspace/BillingSettings'
-import { openTenantWorkspace, workspaceCookieName } from '@/booking/workspace/session'
+import { openTenantWorkspace, workspaceCookieName, workspaceLinks } from '@/booking/workspace/session'
 import { SettingsWorkspace } from '@/booking/workspace/SettingsWorkspace'
 import { loadWorkspaceLogo } from '@/booking/workspace/workspaceLogo'
 import { WorkspaceSignOut } from '@/booking/workspace/WorkspaceSignIn'
@@ -45,6 +45,7 @@ export default async function TenantWorkspaceSettingsPage({ params }: Props) {
       logo={await loadWorkspaceLogo(payload, requestHeaders, site, lang)}
       scheduleHref={tenantWorkspacePath(lang)}
       settingsHref={tenantWorkspaceSettingsPath(lang)}
+      links={workspaceLinks(lang, true)}
       organizationSelector={(
         <div className="flex flex-wrap items-center gap-2">
           <span>{tenant.name}</span>

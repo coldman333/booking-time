@@ -2,7 +2,7 @@
 
 import {
   CalendarDays, CalendarRange, ChevronDown, ChevronLeft, ChevronRight,
-  CircleCheck, Clock3, Coffee, Layers, Plus, Tag, Trash2, UserRound, X,
+  CircleCheck, Clock3, Coffee, IdCard, Layers, Plus, Tag, Trash2, UserRound, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -18,8 +18,9 @@ import {
 import { LiveBookingForm } from './LiveBookingForm'
 import { useLiveCalendar, type CalendarBooking, type CalendarResource, type LiveWorkspace } from './liveCalendar'
 import styles from './calendar.module.css'
+import manage from './manage.module.css'
 import { workspaceLiveMessages, workspaceMessages, type WorkspaceMessages } from './workspaceMessages'
-import { WorkspaceSidebar } from './WorkspaceSidebar'
+import { WorkspaceSidebar, type WorkspaceLinks } from './WorkspaceSidebar'
 
 const resourceTones = ['mint', 'lilac', 'sky', 'sand']
 type Mode = 'day' | 'week'
@@ -81,7 +82,7 @@ function BookingCard({ booking, active, select, copy, resource, gridStart }: {
 function Details({ booking, reschedule, setStatus, copy, resource, live }: {
   booking: CalendarBooking
   resource?: CalendarResource
-  live?: Pick<LiveWorkspace, 'contact' | 'detailStatus' | 'retryDetails' | 'busy' | 'writeError' | 'copy'>
+  live?: Pick<LiveWorkspace, 'contact' | 'detailStatus' | 'retryDetails' | 'busy' | 'writeError' | 'copy' | 'employees' | 'setEmployees'>
   reschedule: () => void
   setStatus: (status: 'confirmed' | 'cancelled') => void
   copy: WorkspaceMessages
@@ -106,6 +107,7 @@ function Details({ booking, reschedule, setStatus, copy, resource, live }: {
           <div><Layers /><dt>{copy.service}</dt><dd>{service.name}</dd></div>
           <div><CalendarDays /><dt>{copy.dateTime}</dt><dd>{dateLabel(booking.date, { dateStyle: 'long' }, copy.locale)}, {timeLabel(booking.start)}–{timeLabel(booking.end)}</dd></div>
           <div><UserRound /><dt>{copy.resource}</dt><dd>{resource?.name}</dd></div>
+          {live && <Performers booking={booking} live={live} />}
           {service.price && <div><Tag /><dt>{copy.price}</dt><dd>{service.price}</dd></div>}
         </dl>
         {booking.note && <p><span>{copy.note}</span>{booking.note}</p>}
@@ -132,10 +134,42 @@ function Details({ booking, reschedule, setStatus, copy, resource, live }: {
   )
 }
 
+/** Who does the work: first the people of this resource, then anyone else of the team. */
+function Performers({ booking, live }: {
+  booking: CalendarBooking; live: Pick<LiveWorkspace, 'employees' | 'setEmployees' | 'busy' | 'copy'>
+}) {
+  const chosen = booking.employees ?? []
+  const open = booking.status === 'pending' || booking.status === 'confirmed'
+  const offered = live.employees.filter(({ id, active, resources }) =>
+    chosen.includes(id) || (open && active && resources.includes(Number(booking.resource))))
+  const others = open ? live.employees.filter((employee) => employee.active && !offered.includes(employee)) : []
+  if (!offered.length && !others.length) return null
+  return (
+    <div>
+      <IdCard /><dt>{live.copy.employees}</dt>
+      <dd className={manage.performers}>
+        {offered.map(({ id, name }) => (
+          <button key={id} type="button" aria-pressed={chosen.includes(id)} disabled={!open || live.busy}
+            onClick={() => void live.setEmployees(booking.id, chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id])}>
+            {name}
+          </button>
+        ))}
+        {others.length > 0 && (
+          <select aria-label={live.copy.otherEmployee} value="" disabled={live.busy}
+            onChange={(event) => void live.setEmployees(booking.id, [...chosen, Number(event.target.value)])}>
+            <option value="" disabled>{live.copy.otherEmployee}</option>
+            {others.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        )}
+      </dd>
+    </div>
+  )
+}
+
 type Tenant = { slug: string; name: string; timeZone: string }
 type CalendarProps = { language: TenantLanguage; initialClock: DemoClock; logo?: ReactNode; teamEntry?: ReactNode }
 type LiveCalendarProps = Pick<CalendarProps, 'language' | 'logo'> & {
-  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock; scheduleHref?: string; settingsHref?: string
+  tenant: Tenant; organizationSelector?: ReactNode; initialClock: DemoClock; scheduleHref?: string; settingsHref?: string; links?: WorkspaceLinks
 }
 
 export function LiveCalendarWorkspace(props: LiveCalendarProps) {
@@ -146,8 +180,8 @@ export function CalendarWorkspace(props: CalendarProps & { demo: DemoCalendarDat
   return <Workspace {...props} />
 }
 
-function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo, scheduleHref, settingsHref }: CalendarProps & {
-  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData; scheduleHref?: string; settingsHref?: string
+function Workspace({ language, initialClock, logo, tenant, organizationSelector, teamEntry, demo, scheduleHref, settingsHref, links }: CalendarProps & {
+  tenant?: Tenant; organizationSelector?: ReactNode; demo?: DemoCalendarData; scheduleHref?: string; settingsHref?: string; links?: WorkspaceLinks
 }) {
   const copy = workspaceMessages[language]
   const [clock, setClock] = useState(initialClock)
@@ -263,6 +297,7 @@ function Workspace({ language, initialClock, logo, tenant, organizationSelector,
         logo={logo}
         scheduleHref={scheduleHref ?? tenantWorkspacePath(language)}
         settingsHref={settingsHref}
+        links={links}
         collapsed={sidebarCollapsed}
         setCollapsed={setSidebarCollapsed}
       >

@@ -1,22 +1,28 @@
 'use client'
 
-import { CalendarCheck2, CalendarDays, Layers, List, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
+import { Armchair, CalendarCheck2, CalendarDays, IdCard, Layers, List, PanelLeftClose, PanelLeftOpen, Settings, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import type { WorkspaceSection } from '@/site/sitePaths'
 
 import styles from './calendar.module.css'
 import type { WorkspaceMessages } from './workspaceMessages'
 
-const icons = [List, Users, Layers, CalendarDays, Settings]
+export type WorkspaceLinks = Partial<Record<WorkspaceSection, string>>
 
-export function WorkspaceSidebar({ copy, current, logo, scheduleHref, settingsHref, collapsed, setCollapsed, children }: {
+const icons = [List, Users, Layers, Armchair, IdCard, Settings]
+const sections = [undefined, 'customers', 'services', 'resources', 'staff', 'settings'] as const
+
+export function WorkspaceSidebar({ copy, current, logo, scheduleHref, settingsHref, links, collapsed, setCollapsed, children }: {
   copy: WorkspaceMessages
-  current: 'schedule' | 'settings'
+  current: 'schedule' | 'settings' | WorkspaceSection
   logo?: ReactNode
   scheduleHref: string
   /** Set only for people who may open the settings. */
   settingsHref?: string
+  /** The other pages this person may open. */
+  links?: WorkspaceLinks
   collapsed: boolean
   setCollapsed: (collapsed: boolean) => void
   children?: ReactNode
@@ -52,8 +58,10 @@ export function WorkspaceSidebar({ copy, current, logo, scheduleHref, settingsHr
           const Icon = icons[index]
           const content = <><Icon /><span className={styles.navLabel}>{label}</span></>
           const title = collapsed ? label : undefined
-          return Icon === Settings && settingsHref
-            ? <a key={label} href={settingsHref} aria-current={current === 'settings' ? 'page' : undefined} title={title}>{content}</a>
+          const section = sections[index]
+          const href = section === 'settings' ? settingsHref : section && links?.[section]
+          return href
+            ? <a key={label} href={href} aria-current={current === section ? 'page' : undefined} title={title}>{content}</a>
             : <span key={label} aria-disabled="true" title={title}>{content}</span>
         })}
       </nav>
